@@ -103,6 +103,28 @@ test('dbt model: SQL plus Jinja', async () => {
   isNot(l, 'order by', /string/)
 })
 
+test('dbt macros: macro, set, call, do, for, dispatch and whitespace control', async () => {
+  const l = await tokenizeFixture('source.sql.dbt', 'macro.sql')
+  const CTRL = /keyword\.control\.jinja/
+  is(l, 'custom schema per', /comment\.block\.jinja/)
+  is(l, '{% »macro generate', CTRL)
+  is(l, 'generate_schema_name', /entity\.name\.function\.jinja/)
+  is(l, '{%- set', /keyword\.other\.delimiter\.tag\.jinja/)
+  is(l, ') »-%}', /keyword\.other\.delimiter\.tag\.jinja/)
+  for (const kw of ['{%- »set', 'is none', '{%- »else', '{%- »endif', '{%- »endmacro', '{% »call', '{% »endcall', '{% »do', '{% »for', 'col »in', 'if »not', '{% »endfor']) is(l, kw, CTRL)
+  for (const dbt of ['target', 'statement', 'log', 'return', 'load_result', 'adapter', 'loop']) is(l, dbt, /support\.variable\.dbt/)
+  is(l, 'none', /constant\.language\.jinja/)
+  is(l, 'True', /constant\.language\.jinja/)
+  is(l, 'fetch_result', /variable\.parameter\.jinja/)
+  is(l, 'trim', /entity\.name\.type\.filter\.jinja/)
+  is(l, 'dispatch', /entity\.name\.function\.jinja/)
+  // SQL inside a call block and around Jinja stays SQL.
+  is(l, 'select distinct', /keyword\.other\.sql/)
+  isNot(l, 'select distinct', /jinja/)
+  is(l, 'round', /support\.function\.sql/)
+  assert.equal(scopesOf(l, '-- end of fixture'), 'source.sql.dbt comment.line.double-dash.sql')
+})
+
 test('plain SQL (no dbt): Postgres, Snowflake and BigQuery syntax', async () => {
   const l = await tokenizeFixture('source.sql.dbt', 'plain.sql')
   // No Jinja anywhere, except the one line that holds a literal '{{' in a string.
