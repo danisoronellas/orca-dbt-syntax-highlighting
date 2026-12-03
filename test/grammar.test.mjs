@@ -175,6 +175,31 @@ const WAREHOUSES = {
     ['"prefix"', /string\.quoted\.single\.sql.*string\.quoted\.double\.jinja/],
     ['asof', KW],
   ],
+  databricks: [
+    ['incremental_strategy', /variable\.parameter\.jinja/],
+    ['string', TYPE],
+    ['try_cast', KW],
+    ['decimal', TYPE],
+    ['`weird col`', /variable\.other\.quoted\.sql/],
+    ['1L', /constant\.numeric\.sql/],
+    ['1.5BD', /constant\.numeric\.sql/],
+    ['dbt_utils', DBT, 'not'],
+    ['generate_surrogate_key', /entity\.name\.function\.jinja/],
+    ['tablesample', KW],
+    ['interval', KW],
+  ],
+  spark: [
+    ['file_format', /variable\.parameter\.jinja/],
+    ['BROADCAST', /comment\.block\.sql/], // a query hint is a block comment
+    ['struct', TYPE],
+    ['int,', TYPE],
+    ['lateral', KW],
+    ['view', KW],
+    ['explode', FN],
+    ['rlike', KW],
+    ['distribute', KW],
+    ['sort', KW],
+  ],
 }
 
 for (const [warehouse, checks] of Object.entries(WAREHOUSES)) {
