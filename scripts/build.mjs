@@ -1,9 +1,10 @@
 // Writes syntaxes/*.tmLanguage.json from the readable regexes below. Edit here, then `npm run build`.
 // Orca colors scopes by prefix (see CONTRIBUTING.md "Scope names"): keys are entity.name.tag, dbt built-ins
 // support.variable, keywords keyword.*, and plain function names stay uncolored in built-in themes.
-import { writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const r = String.raw
+const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)))
 const SQL = 'source.sql.dbt'
 const words = (list, flags = '') => `${flags}\\b(?:${list.join('|')})\\b`
 
@@ -126,6 +127,23 @@ const SQL_TYPES = [
   'uint256', 'int16', 'int32', 'int128', 'int256', 'float32', 'datetime64', 'date32', 'decimal32',
   'decimal64', 'decimal128', 'fixedstring', 'nullable', 'lowcardinality', 'ipv4', 'ipv6',
 ]
+// The official reserved words and type names of each warehouse (scripts/reference/*.json, with
+// their source URLs) join the lists above. Non-reserved keywords stay out: many are column names.
+const REFERENCE = readdirSync(new URL('reference/', import.meta.url)).map((f) => json(`reference/${f}`))
+const NOT_COLORED = new Set(json('not-colored.json').words)
+const IDENT = /^[a-z_][a-z0-9_]*$/
+const merge = (base, key) =>
+  [...new Set([...base, ...REFERENCE.flatMap((ref) => ref[key])])].filter((w) => IDENT.test(w) && !NOT_COLORED.has(w))
+// The three lists do not overlap. A reserved word that is also a type (`decimal`) is a type, unless
+// the hand-made list above makes it a keyword (`interval`).
+const TYPES = merge(SQL_TYPES, 'types').filter((w) => !SQL_KEYWORDS.includes(w))
+const KEYWORDS = merge(SQL_KEYWORDS, 'reserved').filter((w) => !TYPES.includes(w))
+// Many official reserved words are also functions (`nullif`, `listagg`): before `(` they are calls.
+const RESERVED_FUNCTIONS = KEYWORDS.filter((w) => !SQL_KEYWORDS.includes(w))
+// Longest first: the first alternative wins, so `national char` must not hide `national char varying`.
+const MULTIWORD_TYPES = [...new Set(REFERENCE.flatMap((ref) => ref.multiword_types))]
+  .sort((a, b) => b.length - a.length)
+  .map((t) => t.replace(/ /g, r`\s+`))
 
 const sql = {
   scopeName: SQL,
@@ -162,8 +180,10 @@ const sql = {
           match: r`(?i)(?<![\w.])(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?(?:bd|[lsydf])?\b`,
         },
         { name: 'constant.language.sql', match: words(['true', 'false', 'null'], '(?i)') },
-        { name: 'keyword.other.sql', match: words(SQL_KEYWORDS, '(?i)') },
-        { name: 'storage.type.sql', match: words(SQL_TYPES, '(?i)') },
+        { name: 'storage.type.sql', match: words(MULTIWORD_TYPES, '(?i)') }, // `double precision`
+        { name: 'support.function.sql', match: `${words(RESERVED_FUNCTIONS, '(?i)')}(?=\\()` },
+        { name: 'keyword.other.sql', match: words(KEYWORDS, '(?i)') },
+        { name: 'storage.type.sql', match: words(TYPES, '(?i)') },
         // A call has no space before `(`: `events (a, b)` in `create table` / `insert into` is a table.
         { name: 'support.function.sql', match: r`\b[A-Za-z_]\w*(?=\()` },
         { name: 'keyword.operator.sql', match: r`<=>|==|!=|<>|>=|<=|\|\||::|->|[-+*/%<>=&|^~!#]` },

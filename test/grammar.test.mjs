@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import vsctm from 'vscode-textmate'
 import oniguruma from 'vscode-oniguruma'
@@ -275,5 +275,30 @@ for (const [warehouse, checks] of Object.entries(WAREHOUSES)) {
     for (const [needle, scope, not] of checks) (not ? isNot : is)(l, needle, scope)
     // Nothing is left open: the last line is a plain top-level comment.
     assert.equal(scopesOf(l, '-- end of fixture'), 'source.sql.dbt comment.line.double-dash.sql')
+  })
+}
+
+// Every reserved word and type in the official docs of each warehouse (scripts/reference/*.json)
+// gets a color, except the documented column-name words in scripts/not-colored.json.
+const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)))
+const NOT_COLORED = new Set(json('../scripts/not-colored.json').words)
+const COLORED = /keyword\.other\.sql|storage\.type\.sql|constant\.language\.sql/
+const scopeAt = (grammar, line, at) =>
+  grammar.tokenizeLine(line, vsctm.INITIAL).tokens.find((t) => t.startIndex <= at && at < t.endIndex).scopes.join(' ')
+
+for (const file of readdirSync(new URL('../scripts/reference/', import.meta.url))) {
+  const ref = json(`../scripts/reference/${file}`)
+  test(`official words: ${ref.warehouse}`, async () => {
+    const grammar = await registry.loadGrammar('source.sql.dbt')
+    const words = [...ref.reserved, ...ref.types].filter((w) => /^[a-z_][a-z0-9_]*$/.test(w))
+    const missed = words.filter((w) => !NOT_COLORED.has(w) && !COLORED.test(scopeAt(grammar, `select ${w} x`, 7)))
+    assert.deepEqual(missed, [], `${ref.warehouse}: official words without a color`)
+    const colored = words.filter((w) => NOT_COLORED.has(w) && COLORED.test(scopeAt(grammar, `select ${w} x`, 7)))
+    assert.deepEqual(colored, [], `${ref.warehouse}: words in not-colored.json got a color`)
+    for (const type of ref.multiword_types) {
+      const line = `cast(x as ${type.toUpperCase()})`
+      const scope = scopeAt(grammar, line, line.length - 2) // the last word of the type
+      assert.match(scope, /storage\.type\.sql/, `${ref.warehouse}: ${type}`)
+    }
   })
 }

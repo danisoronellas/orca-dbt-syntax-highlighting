@@ -1,0 +1,4 @@
+{
+  "why": "Official reserved words or types that stay uncolored. Each one is reserved by at most 2 warehouses and is a common column name: measured on a real dbt project with 4,136 SQL files.",
+  "words": ["year", "period", "snapshot", "position", "rank", "delta", "raw", "line", "new", "year_month", "tag", "row_number", "plan", "mask", "rule", "system"]
+}
