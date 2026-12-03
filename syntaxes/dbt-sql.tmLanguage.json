@@ -61,6 +61,61 @@
         }
       ]
     },
+    "jinja-in-string": {
+      "patterns": [
+        {
+          "name": "comment.block.jinja",
+          "begin": "\\{#",
+          "end": "#\\}|(?=['\"`])|$",
+          "applyEndPatternLast": 1
+        },
+        {
+          "name": "meta.embedded.block.jinja",
+          "begin": "(\\{%[-+]?)\\s*(\\w+)?",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.delimiter.tag.jinja"
+            },
+            "2": {
+              "name": "keyword.control.jinja"
+            }
+          },
+          "end": "[-+]?%\\}|(?=['\"`])|$",
+          "applyEndPatternLast": 1,
+          "endCaptures": {
+            "0": {
+              "name": "keyword.other.delimiter.tag.jinja"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#jinja-expr"
+            }
+          ]
+        },
+        {
+          "name": "meta.embedded.expression.jinja",
+          "begin": "\\{\\{[-+]?",
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.other.delimiter.expression.jinja"
+            }
+          },
+          "end": "[-+]?\\}\\}|(?=['\"`])|$",
+          "applyEndPatternLast": 1,
+          "endCaptures": {
+            "0": {
+              "name": "keyword.other.delimiter.expression.jinja"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#jinja-expr"
+            }
+          ]
+        }
+      ]
+    },
     "jinja-expr": {
       "patterns": [
         {
@@ -128,7 +183,7 @@
         },
         {
           "name": "keyword.operator.jinja",
-          "match": "==|!=|<=|>=|[<>+\\-*/%~]"
+          "match": "==|!=|<=|>=|[-+](?!%\\}|\\}\\})|%(?!\\})|[<>*/~]"
         }
       ]
     },
@@ -154,6 +209,9 @@
             {
               "name": "constant.character.escape.sql",
               "match": "''|\\\\."
+            },
+            {
+              "include": "#jinja-in-string"
             }
           ]
         },
@@ -165,13 +223,21 @@
             {
               "name": "constant.character.escape.sql",
               "match": "\"\""
+            },
+            {
+              "include": "#jinja-in-string"
             }
           ]
         },
         {
           "name": "variable.other.quoted.sql",
           "begin": "`",
-          "end": "`"
+          "end": "`",
+          "patterns": [
+            {
+              "include": "#jinja-in-string"
+            }
+          ]
         },
         {
           "name": "constant.numeric.sql",

@@ -17,9 +17,11 @@ const DBT_BUILTINS = [
   'caller', 'loop', 'varargs', 'kwargs',
 ]
 
-// The Jinja rules: `{# #}` comments, `{% %}` statements and `{{ }}` expressions.
-function jinjaBlocks() {
-  const end = (re) => ({ end: re })
+// The Jinja rules. `lineCapped` (inside a quoted string) also ends a block at a quote or the line
+// end, so a literal '{{' or '{#' in plain SQL cannot swallow the closing quote and the rest of the
+// file. applyEndPatternLast lets a Jinja string such as `'{{ var('x') }}'` take its quote first.
+function jinjaBlocks(lineCapped) {
+  const end = (re) => (lineCapped ? { end: `${re}|(?=['"\`])|$`, applyEndPatternLast: 1 } : { end: re })
   return [
     { name: 'comment.block.jinja', begin: r`\{#`, ...end(r`#\}`) },
     {
@@ -48,7 +50,8 @@ function jinjaBlocks() {
 // follow VS Code's Better Jinja grammar (used by the Orca plugin alvarovegaromero.jinja-syntax), so the
 // alvarovegaromero.jinja-palettes themes color dbt Jinja the same way as .j2 templates.
 const JINJA_REPO = {
-  jinja: { patterns: jinjaBlocks() },
+  jinja: { patterns: jinjaBlocks(false) },
+  'jinja-in-string': { patterns: jinjaBlocks(true) },
   'jinja-expr': {
       patterns: [
         { name: 'string.quoted.double.jinja', match: r`"(?:[^"\\]|\\.)*"` },
@@ -72,7 +75,9 @@ const JINJA_REPO = {
           captures: { 1: { name: 'keyword.operator.filter.jinja' }, 2: { name: 'entity.name.type.filter.jinja' } },
         },
         { name: 'entity.name.function.jinja', match: r`\b[A-Za-z_]\w*(?=\s*\()` },
-        { name: 'keyword.operator.jinja', match: r`==|!=|<=|>=|[<>+\-*/%~]` },
+        // Never take the first character of a closing `%}`, `-%}` or `-}}`: with applyEndPatternLast
+        // (line-capped blocks) the operator would win and the block would not close.
+        { name: 'keyword.operator.jinja', match: r`==|!=|<=|>=|[-+](?!%\}|\}\})|%(?!\})|[<>*/~]` },
       ],
   },
 }
@@ -117,17 +122,17 @@ const sql = {
           name: 'string.quoted.single.sql',
           begin: "'",
           end: "'",
-          patterns: [{ name: 'constant.character.escape.sql', match: r`''|\\.` }],
+          patterns: [{ name: 'constant.character.escape.sql', match: r`''|\\.` }, { include: '#jinja-in-string' }],
         },
         {
           // ANSI: double quotes delimit identifiers (Snowflake, Postgres, Redshift, DuckDB).
           name: 'variable.other.quoted.double.sql',
           begin: '"',
           end: '"',
-          patterns: [{ name: 'constant.character.escape.sql', match: '""' }],
+          patterns: [{ name: 'constant.character.escape.sql', match: '""' }, { include: '#jinja-in-string' }],
         },
-        // Backtick names: Databricks, BigQuery, MySQL, Spark.
-        { name: 'variable.other.quoted.sql', begin: '`', end: '`' },
+        // Backtick names (Databricks, BigQuery) can hold Jinja: dbt renders it first.
+        { name: 'variable.other.quoted.sql', begin: '`', end: '`', patterns: [{ include: '#jinja-in-string' }] },
         {
           name: 'constant.numeric.sql',
           match: r`(?i)(?<![\w.])(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?(?:bd|[lsydf])?\b`,

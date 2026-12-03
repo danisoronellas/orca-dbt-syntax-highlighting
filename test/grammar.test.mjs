@@ -63,6 +63,11 @@ test('dbt model: SQL plus Jinja', async () => {
   is(l, '{{ config', /keyword\.other\.delimiter\.expression\.jinja/)
   is(l, '{% if', /keyword\.other\.delimiter\.tag\.jinja/)
   is(l, 'date)', /storage\.type\.sql/)
+  is(l, 'var', /string\.quoted\.single\.sql.*support\.variable\.dbt/)
+  // Single quotes inside a single-quoted SQL string: Jinja renders first, so this is valid dbt.
+  is(l, "'start_date'", /string\.quoted\.single\.sql.*string\.quoted\.single\.jinja/)
+  is(l, 'order by', /keyword\.other\.sql/)
+  isNot(l, 'order by', /string/)
 })
 
 test('plain SQL (no dbt): Postgres, Snowflake and BigQuery syntax', async () => {
@@ -79,5 +84,8 @@ test('plain SQL (no dbt): Postgres, Snowflake and BigQuery syntax', async () => 
   is(l, '#>>', /keyword\.operator\.sql/)
   is(l, '::', /keyword\.operator\.sql/)
   is(l, 'qualify', /keyword\.other\.sql/)
+  // A literal '{{' opens Jinja for the rest of that line only.
+  is(l, 'select 1', /keyword\.other\.sql/)
+  isNot(l, 'select 1', /string|jinja/)
   is(l, '`my-project', /variable\.other\.quoted\.sql/)
 })
