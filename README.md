@@ -56,7 +56,7 @@ The reserved words and data types come from the official documentation of each w
 
 You need Orca 1.4.246 or newer.
 
-- **From GitHub:** `orca plugin install <owner>/<repo>`
+- **From GitHub:** `orca plugin install danisoronellas/orca-dbt-syntax-highlighting`
 - **From a local folder:** `orca plugin install <folder>`
 - **From Orca:** the plugin is not in the Orca community catalog yet. When it is, open **Settings → Plugins**, search for **dbt Syntax Highlighting** and click **Install**.
 
