@@ -6,7 +6,7 @@
 
 An Orca plugin that adds syntax highlighting to dbt projects: SQL with Jinja, and YAML with Jinja.
 
-This is a community plugin. dbt Labs did not make it and does not support it. dbt is a trademark of dbt Labs, Inc.
+**This is a community plugin. dbt Labs did not make it and does not support it. dbt is a trademark of dbt Labs, Inc.**
 
 > [!WARNING]
 > **This plugin replaces the Orca highlighting for all `.sql`, `.yml` and `.yaml` files.**
@@ -69,13 +69,10 @@ To stop the plugin, disable it in **Settings → Plugins**.
 ## Other Orca plugins
 
 > [!CAUTION]
-> Do not enable this plugin together with another plugin that highlights `.sql`, `.yml` or `.yaml` files, for example `pereiraemerson-afk.sql-syntax`.
+> Do not enable this plugin together with another plugin that highlights `.sql`, `.yml` or `.yaml` files.
 > Orca does not crash, but it uses only one of the two plugins for these files. Orca selects the plugin by its id, and you cannot change this selection.
 
-These plugins work together with this plugin:
-
-- **`alvarovegaromero.jinja-syntax`** highlights Jinja templates (`.j2`, `.jinja`, `.jinja2`). This plugin does not claim these extensions.
-- **`alvarovegaromero.jinja-palettes`** gives themes for Jinja. This plugin uses the same Jinja scope names as `alvarovegaromero.jinja-syntax`. Thus the themes color the Jinja in dbt files the same way as in `.j2` templates.
+Plugins for Jinja templates (`.j2`, `.jinja`, `.jinja2`) work together with this plugin, because this plugin does not claim these extensions. The Jinja in dbt files uses the standard Jinja scope names. Thus Jinja themes color it the same way as in `.j2` templates.
 
 ## Contribute
 
