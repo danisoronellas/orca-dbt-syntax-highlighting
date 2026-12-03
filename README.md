@@ -6,6 +6,8 @@
 
 An Orca plugin that adds syntax highlighting to dbt projects: SQL with Jinja, and YAML with Jinja.
 
+This is a community plugin. dbt Labs did not make it and does not support it. dbt is a trademark of dbt Labs, Inc.
+
 > [!WARNING]
 > **This plugin replaces the Orca highlighting for all `.sql`, `.yml` and `.yaml` files.**
 > This includes files that are not part of a dbt project, for example plain SQL scripts, GitHub Actions and Databricks bundles. A file without Jinja looks like normal SQL or YAML.
