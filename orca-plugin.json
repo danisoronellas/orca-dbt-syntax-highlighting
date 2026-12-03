@@ -1,9 +1,10 @@
 {
   "manifestVersion": 2,
   "id": "dbt-syntax",
-  "name": "dbt Syntax",
+  "publisher": "danisoronellas",
+  "name": "dbt Syntax Highlighting (unofficial)",
   "version": "0.1.0",
-  "description": "Highlighting for dbt projects: SQL with Jinja, and YAML with Jinja.",
+  "description": "Highlighting for dbt: SQL with Jinja for 11 warehouses, and YAML with Jinja (dbt property files, dbt_project.yml, profiles.yml). Also Databricks metric views. Replaces the Orca highlighting for all .sql, .yml and .yaml files.",
   "license": "MIT",
   "engines": {
     "orca": ">=1.4.246"
