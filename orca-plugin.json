@@ -6,6 +6,31 @@
   "version": "0.1.0",
   "description": "Highlighting for dbt: SQL with Jinja for 11 warehouses, and YAML with Jinja (dbt property files, dbt_project.yml, profiles.yml). Also Databricks metric views. Replaces the Orca highlighting for all .sql, .yml and .yaml files.",
   "license": "MIT",
+  "icon": "images/icon.png",
+  "cover": {
+    "path": "images/cover.png",
+    "alt": "The title \"dbt Syntax Highlighting\" above a dbt model with highlighted SQL and Jinja"
+  },
+  "screenshots": [
+    {
+      "path": "images/screenshot-model.png",
+      "alt": "A dbt model in Orca with config, source, ref, var and is_incremental highlighted",
+      "caption": "A dbt model: SQL with Jinja",
+      "theme": "dark"
+    },
+    {
+      "path": "images/screenshot-yaml.png",
+      "alt": "A dbt schema.yml file in Orca with doc, env_var and Jinja in a test where clause highlighted",
+      "caption": "A dbt property file: YAML with Jinja",
+      "theme": "dark"
+    },
+    {
+      "path": "images/screenshot-macro.png",
+      "alt": "dbt macros in Orca with adapter.dispatch, a call statement block, a for loop and whitespace control highlighted",
+      "caption": "dbt macros",
+      "theme": "dark"
+    }
+  ],
   "engines": {
     "orca": ">=1.4.246"
   },

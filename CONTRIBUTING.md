@@ -18,6 +18,7 @@ This guide tells you how to change the grammars, update the keyword lists and ad
 | `syntaxes/*.tmLanguage.json` | The generated grammars. Do not edit these files. |
 | `syntaxes/*.language-configuration.json` | Comments, brackets and auto-closing pairs |
 | `orca-plugin.json` | The plugin manifest |
+| `images/` | The icon, cover and screenshots for the Orca plugin catalog |
 | `test/grammar.test.mjs` | The tests |
 | `test/fixtures/` | The files that the tests tokenize |
 
