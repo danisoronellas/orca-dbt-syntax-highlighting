@@ -97,6 +97,22 @@ test('plain SQL (no dbt): Postgres, Snowflake and BigQuery syntax', async () => 
   isNot(l, 'select 2', /string/)
 })
 
+// SQL is case-insensitive; Jinja and dbt names are not (`Ref` is not dbt's `ref`).
+test('SQL case: UPPER, lower and Mixed case color the same', async () => {
+  const l = await tokenizeFixture('source.sql.dbt', 'case.sql')
+  for (const kw of ['SELECT', 'AS Amount', 'OVER', 'PARTITION', 'FROM', 'Where', 'Group', 'By']) is(l, kw, /keyword\.other\.sql/)
+  is(l, 'DECIMAL', /storage\.type\.sql/)
+  is(l, 'CAST', /keyword\.other\.sql|support\.function\.sql/)
+  is(l, 'Coalesce', /support\.function\.sql/)
+  is(l, 'COUNT', /support\.function\.sql/)
+  is(l, '1.5E3', /constant\.numeric\.sql/)
+  is(l, 'TRUE', /constant\.language\.sql/)
+  is(l, 'Null', /constant\.language\.sql/)
+  is(l, 'Order_Id', /^source\.sql\.dbt$/) // a column, not a keyword
+  is(l, 'ref', /support\.variable\.dbt/)
+  assert.equal(scopesOf(l, '-- end of fixture'), 'source.sql.dbt comment.line.double-dash.sql')
+})
+
 // One dbt model per warehouse. Each row: [needle, scope regex] or [needle, scope regex, 'not'].
 const KW = /keyword\.other\.sql/
 const TYPE = /storage\.type\.sql/
