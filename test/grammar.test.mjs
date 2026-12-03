@@ -306,6 +306,30 @@ for (const [warehouse, checks] of Object.entries(WAREHOUSES)) {
   })
 }
 
+// dbt property files can have any name, so the dbt YAML syntax claims all YAML. These files are not
+// dbt: they must still color as plain YAML, and nothing may stay open to the last line.
+test('non-dbt YAML: plain YAML, and {{ }} / ${{ }} that are not dbt', async () => {
+  const g = await tokenizeFixture('source.yaml.dbt', 'other/non_dbt.yaml')
+  is(g, '%YAML', /keyword\.other\.directive\.yaml/)
+  is(g, 'web-${environment}', /string\.unquoted\.plain\.out\.yaml/)
+  is(g, 'macos', /string\.unquoted\.plain\.in\.yaml/)
+  is(g, '${»{', /keyword\.other\.delimiter\.expression\.jinja/) // `${{ }}` gets the Jinja colors
+  is(g, 'start_time', /string\.quoted\.double\.yaml.*meta\.embedded\.expression\.jinja/)
+  is(g, 'run-tests', /string\.unquoted\.block\.yaml/)
+  isNot(g, '# not a YAML comment', /comment/)
+  is(g, 'RESULT_VALUE', /string\.unquoted\.block\.yaml.*meta\.embedded\.expression\.jinja/)
+  is(g, 'Owner: platform team', /string\.unquoted\.block\.yaml$/) // the {{ }} closed on the line before
+  is(g, '<<', /entity\.name\.tag\.yaml/)
+  is(g, '*defaults', /entity\.name\.type\.alias\.yaml/)
+  is(g, '{app: »web', /string\.unquoted\.plain\.in\.yaml/) // flow value, not part of the next key
+  is(g, 'tier', /entity\.name\.tag\.yaml/)
+  is(g, 'key: value inside', /string\.unquoted\.block\.yaml/)
+  is(g, '"spaced key"', /entity\.name\.tag\.yaml/)
+  is(g, 'second_document', /entity\.name\.tag\.yaml/) // the second document after `...` and `---`
+  is(g, '!!str', /storage\.type\.tag\.yaml/)
+  assert.equal(scopesOf(g, '# end of fixture'), 'source.yaml.dbt comment.line.number-sign.yaml')
+})
+
 // Every reserved word and type in the official docs of each warehouse (scripts/reference/*.json)
 // gets a color, except the documented column-name words in scripts/not-colored.json.
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)))
@@ -331,10 +355,11 @@ for (const file of readdirSync(new URL('../scripts/reference/', import.meta.url)
   })
 }
 
-test('manifest: dbt YAML claims only the fixed-name dbt files, never every .yml', () => {
+test('manifest: dbt YAML claims all YAML, plus the fixed dbt names', () => {
   const manifest = JSON.parse(readFileSync(new URL('../orca-plugin.json', import.meta.url)))
   const yaml = manifest.contributes.syntaxes.find((s) => s.id === 'dbt-yaml')
-  assert.equal(yaml.extensions, undefined)
+  assert.deepEqual(yaml.extensions, ['.yml', '.yaml'])
+  // A filename beats an extension, so these stay dbt YAML if another plugin also claims .yml.
   assert.deepEqual(yaml.filenames, [
     'dbt_project.yml', 'profiles.yml', 'packages.yml', 'dependencies.yml', 'selectors.yml', 'catalogs.yml', 'dbt_cloud.yml',
   ])

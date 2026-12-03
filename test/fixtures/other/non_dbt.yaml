@@ -1,0 +1,38 @@
+%YAML 1.2
+---
+defaults: &defaults
+  replicas: 2
+  enabled: true
+  ratio: 0.5
+  nothing: null
+service:
+  <<: *defaults
+  name: web-${environment}
+  image: "registry.example.com/app:1.4"
+  labels: {app: web, tier: "frontend"}
+  platforms: [linux, macos]
+  ports:
+    - 80
+    - 443
+  condition: ${{ inputs.enabled == 'true' }}
+  start_date: "{{start_time.iso_date}}"
+  script: |
+    echo "starting"
+    run-tests --quiet  # not a YAML comment
+  message: |
+    Value is {{RESULT_VALUE}}
+    Owner: platform team
+  description: >-
+    Folded text with a key: value inside
+    and a # hash that is text.
+  quoted_key: 'it''s fine'
+"spaced key": value
+...
+---
+second_document: yes
+list_of_maps:
+  - name: a
+    value: 1
+  - name: b
+    value: !!str 2
+# end of fixture

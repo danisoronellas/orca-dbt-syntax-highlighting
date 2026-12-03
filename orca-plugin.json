@@ -27,6 +27,10 @@
         "scopeName": "source.yaml.dbt",
         "path": "syntaxes/dbt-yaml.tmLanguage.json",
         "configuration": "syntaxes/yaml.language-configuration.json",
+        "extensions": [
+          ".yml",
+          ".yaml"
+        ],
         "filenames": [
           "dbt_project.yml",
           "profiles.yml",
