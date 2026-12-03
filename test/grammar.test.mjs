@@ -51,9 +51,13 @@ const isNot = (lines, needle, scope, nth) => assert.doesNotMatch(scopesOf(lines,
 
 test('dbt model: SQL plus Jinja', async () => {
   const l = await tokenizeFixture('source.sql.dbt', 'model.sql')
+  is(l, 'config', /support\.variable\.dbt/)
   is(l, 'one row per', /comment\.line\.double-dash\.sql/)
   is(l, 'select', /keyword\.other\.sql/)
+  is(l, 'ref', /support\.variable\.dbt/)
   is(l, 'if', /keyword\.control\.jinja/)
+  is(l, 'is_incremental', /support\.variable\.dbt/)
+  is(l, 'this', /support\.variable\.dbt/)
   is(l, 'a jinja comment', /comment\.block\.jinja/)
   // Better Jinja scope names, so Jinja themes color dbt files the same way as .j2 templates.
   is(l, '{{ config', /keyword\.other\.delimiter\.expression\.jinja/)

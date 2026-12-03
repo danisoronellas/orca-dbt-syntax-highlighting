@@ -9,6 +9,14 @@ const words = (list, flags = '') => `${flags}\\b(?:${list.join('|')})\\b`
 
 // ---------------------------------------------------------------- Jinja
 
+const DBT_BUILTINS = [
+  'ref', 'source', 'config', 'var', 'env_var', 'doc', 'is_incremental', 'this', 'target', 'adapter',
+  'run_query', 'log', 'return', 'exceptions', 'statement', 'load_result', 'execute', 'graph', 'model',
+  'modules', 'fromjson', 'tojson', 'fromyaml', 'toyaml', 'zip', 'invocation_id', 'run_started_at',
+  'flags', 'selected_resources', 'project_name', 'builtins', 'api', 'dbt', 'local_md5', 'print',
+  'caller', 'loop', 'varargs', 'kwargs',
+]
+
 // The Jinja rules: `{# #}` comments, `{% %}` statements and `{{ }}` expressions.
 function jinjaBlocks() {
   const end = (re) => ({ end: re })
@@ -58,6 +66,7 @@ const JINJA_REPO = {
           match: r`\b([A-Za-z_]\w*)\s*(=)(?!=)`,
           captures: { 1: { name: 'variable.parameter.jinja' }, 2: { name: 'keyword.operator.assignment.jinja' } },
         },
+        { name: 'support.variable.dbt', match: words(DBT_BUILTINS) },
         {
           match: r`(\|)\s*([A-Za-z_]\w*)`,
           captures: { 1: { name: 'keyword.operator.filter.jinja' }, 2: { name: 'entity.name.type.filter.jinja' } },

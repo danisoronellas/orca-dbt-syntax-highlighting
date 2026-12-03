@@ -108,6 +108,10 @@
           }
         },
         {
+          "name": "support.variable.dbt",
+          "match": "\\b(?:ref|source|config|var|env_var|doc|is_incremental|this|target|adapter|run_query|log|return|exceptions|statement|load_result|execute|graph|model|modules|fromjson|tojson|fromyaml|toyaml|zip|invocation_id|run_started_at|flags|selected_resources|project_name|builtins|api|dbt|local_md5|print|caller|loop|varargs|kwargs)\\b"
+        },
+        {
           "match": "(\\|)\\s*([A-Za-z_]\\w*)",
           "captures": {
             "1": {
