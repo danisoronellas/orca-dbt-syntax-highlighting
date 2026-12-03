@@ -101,11 +101,22 @@ const SQL_KEYWORDS = [
   'metrics', 'truncate', 'optimize', 'zorder', 'vacuum', 'analyze', 'compute', 'statistics',
   'primary', 'key', 'foreign', 'references', 'constraint', 'default', 'generated', 'always',
   'identity', 'explain', 'exclude',
+  // Snowflake, BigQuery, Postgres, Redshift, DuckDB
+  'returning', 'sample', 'tablesample', 'asof', 'match_recognize', 'connect', 'start', 'transient',
+  'secure', 'clone', 'copy', 'stage', 'procedure', 'declare', 'begin', 'commit', 'rollback',
+  'transaction', 'call', 'execute', 'immediate', 'while', 'loop', 'elseif', 'top', 'ignore', 'respect',
+  'grouping', 'sets', 'cube', 'rollup', 'fetch', 'next', 'only', 'ties', 'unique', 'index', 'sequence',
+  'cascade', 'restrict', 'refresh', 'concurrently', 'unlogged', 'volatile', 'immutable', 'stable',
 ]
 const SQL_TYPES = [
   'bigint', 'binary', 'boolean', 'date', 'decimal', 'dec', 'double', 'float', 'int', 'integer',
   'smallint', 'string', 'timestamp', 'timestamp_ltz', 'timestamp_ntz', 'tinyint', 'varchar', 'char',
   'array', 'map', 'struct', 'variant', 'void', 'long', 'short', 'byte', 'real', 'numeric',
+  // Snowflake, BigQuery, Postgres, Redshift, DuckDB
+  'text', 'number', 'int64', 'float64', 'bignumeric', 'bool', 'bytes', 'geography', 'geometry', 'json',
+  'jsonb', 'object', 'uuid', 'timestamptz', 'timestamp_tz', 'datetime', 'time', 'timetz', 'serial',
+  'bigserial', 'money', 'super', 'varbinary', 'nvarchar', 'nchar', 'float4', 'float8', 'int2', 'int4',
+  'int8', 'hugeint', 'blob',
 ]
 
 const sql = {
@@ -131,8 +142,10 @@ const sql = {
           end: '"',
           patterns: [{ name: 'constant.character.escape.sql', match: '""' }, { include: '#jinja-in-string' }],
         },
-        // Backtick names (Databricks, BigQuery) can hold Jinja: dbt renders it first.
+        // Backtick names (Databricks, BigQuery) and dollar bodies can hold Jinja: dbt renders it first.
         { name: 'variable.other.quoted.sql', begin: '`', end: '`', patterns: [{ include: '#jinja-in-string' }] },
+        // Dollar-quoted body: Snowflake and Postgres functions and procedures, `$$ ... $$` or `$tag$ ... $tag$`.
+        { name: 'string.quoted.other.dollar.sql', begin: r`\$(\w*)\$`, end: r`\$\1\$`, patterns: [{ include: '#jinja-in-string' }] },
         {
           name: 'constant.numeric.sql',
           match: r`(?i)(?<![\w.])(?:\d+(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?(?:bd|[lsydf])?\b`,

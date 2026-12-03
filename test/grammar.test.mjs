@@ -77,8 +77,11 @@ test('plain SQL (no dbt): Postgres, Snowflake and BigQuery syntax', async () => 
     if (text.includes('literal_line')) continue
     for (const t of tokens) assert.doesNotMatch(t.scopes.join(' '), /jinja/, text)
   }
+  is(l, 'bigserial', /storage\.type\.sql/)
   isNot(l, 'events (', /function/) // a table name before a column list, not a call
   isNot(l, 'events (payload', /function/)
+  is(l, 'jsonb', /storage\.type\.sql/)
+  is(l, 'number', /storage\.type\.sql/)
   is(l, '"Order"', /variable\.other\.quoted\.double\.sql/)
   is(l, `'{"a"`, /string\.quoted\.single\.sql/)
   is(l, '#>>', /keyword\.operator\.sql/)
@@ -88,4 +91,97 @@ test('plain SQL (no dbt): Postgres, Snowflake and BigQuery syntax', async () => 
   is(l, 'select 1', /keyword\.other\.sql/)
   isNot(l, 'select 1', /string|jinja/)
   is(l, '`my-project', /variable\.other\.quoted\.sql/)
+  is(l, 'int64', /storage\.type\.sql/)
+  is(l, '$$ select', /string\.quoted\.other\.dollar\.sql/)
+  is(l, 'select 2', /keyword\.other\.sql/)
+  isNot(l, 'select 2', /string/)
 })
+
+// One dbt model per warehouse. Each row: [needle, scope regex] or [needle, scope regex, 'not'].
+const KW = /keyword\.other\.sql/
+const TYPE = /storage\.type\.sql/
+const FN = /support\.function\.sql/
+const DBT = /support\.variable\.dbt/
+const WAREHOUSES = {
+  snowflake: [
+    ['transient', /variable\.parameter\.jinja/],
+    ['varchar', TYPE],
+    ['number(38', TYPE],
+    ['iff', FN],
+    ['"Mixed Case Col"', /variable\.other\.quoted\.double\.sql/],
+    ['lateral', KW],
+    ['flatten', FN],
+    ['=>', /keyword\.operator\.sql/],
+    ['qualify', KW],
+    ['call', /keyword\.control\.jinja/],
+    ['target', DBT],
+    ['javascript', /source\.sql\.dbt$/], // a plain word, not a keyword
+    ['return X', /string\.quoted\.other\.dollar\.sql/],
+    ["var('factor')", /string\.quoted\.other\.dollar\.sql.*support\.variable\.dbt/], // Jinja renders first in $$
+    ["it's", /string\.quoted\.other\.dollar\.sql/],
+    ['endcall', /keyword\.control\.jinja/],
+  ],
+  bigquery: [
+    ['partition_by', /variable\.parameter\.jinja/],
+    ["'granularity'", /string\.quoted\.single\.jinja/], // nested dict did not close the {{ }}
+    ['except', KW],
+    ['replace', KW],
+    ['numeric', TYPE],
+    ['int64', TYPE],
+    ['struct', TYPE],
+    ['ignore', KW],
+    ['nulls', KW],
+    ['\\d', /string\.quoted\.single\.sql.*constant\.character\.escape\.sql/],
+    ['quoted"""', /variable\.other\.quoted\.double\.sql/], // triple quotes: still closed on line 2
+    ['as long_text', KW],
+    ['target', /variable\.other\.quoted\.sql.*support\.variable\.dbt/], // Jinja in a backtick name
+    ['unnest', FN],
+    ['interval', KW],
+    ['is_incremental', DBT],
+    ['this', DBT],
+  ],
+  postgres: [
+    ['->>', /keyword\.operator\.sql/],
+    ['#>>', /keyword\.operator\.sql/],
+    ["'{shipping,city}'", /string\.quoted\.single\.sql/],
+    ['text[]', TYPE],
+    ["E'none", /string\.quoted\.single\.sql/, 'not'], // the E prefix is a plain word...
+    ["'none", /string\.quoted\.single\.sql/], // ...and the string starts at the quote
+    ['numeric(12', TYPE],
+    ['uuid', TYPE],
+    ['bigint', TYPE],
+    ["it's", /string\.quoted\.other\.dollar\.sql/],
+    ['label', /string\.quoted\.other\.dollar\.sql.*string\.quoted\.single\.jinja/],
+    ['source', DBT],
+    ['any', KW],
+    ['ilike', KW],
+  ],
+  redshift: [
+    ['dist', /variable\.parameter\.jinja/],
+    ['top', KW],
+    ['json_extract_path_text', FN],
+    ['listagg', FN],
+    ['within', KW],
+    ['super', TYPE],
+    ['nvl', FN],
+  ],
+  duckdb: [
+    ['exclude', KW],
+    ['->', /keyword\.operator\.sql/],
+    ["{'a'", /jinja/, 'not'], // a struct literal is not Jinja
+    ["'a'", /string\.quoted\.single\.sql/],
+    ['hugeint', TYPE],
+    ['read_parquet', FN],
+    ['"prefix"', /string\.quoted\.single\.sql.*string\.quoted\.double\.jinja/],
+    ['asof', KW],
+  ],
+}
+
+for (const [warehouse, checks] of Object.entries(WAREHOUSES)) {
+  test(`warehouse: ${warehouse}`, async () => {
+    const l = await tokenizeFixture('source.sql.dbt', `warehouses/${warehouse}.sql`)
+    for (const [needle, scope, not] of checks) (not ? isNot : is)(l, needle, scope)
+    // Nothing is left open: the last line is a plain top-level comment.
+    assert.equal(scopesOf(l, '-- end of fixture'), 'source.sql.dbt comment.line.double-dash.sql')
+  })
+}
