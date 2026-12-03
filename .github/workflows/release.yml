@@ -22,7 +22,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
       - name: Create the tag and release for a new version
@@ -38,4 +38,6 @@ jobs:
           fi
           if ! echo "$new" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then echo "::error::Version $new is not X.Y.Z"; exit 1; fi
           if git rev-parse -q --verify "refs/tags/v$new" >/dev/null; then echo "Tag v$new exists. No release."; exit 0; fi
+          last=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -1)
+          if [ -n "$last" ] && [ "$(printf '%s\n%s\n' "${last#v}" "$new" | sort -V | tail -1)" != "$new" ]; then echo "::error::Version $new is lower than the last tag $last"; exit 1; fi
           gh release create "v$new" --target "$GITHUB_SHA" --title "v$new" --generate-notes

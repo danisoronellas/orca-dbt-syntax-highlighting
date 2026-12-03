@@ -9,12 +9,15 @@ on:
 permissions:
   contents: read
 
+# Actions are pinned to a full commit SHA. The comment gives the release tag.
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 24
           cache: npm
@@ -22,3 +25,29 @@ jobs:
       - run: npm test
       - name: Generated grammars match scripts/build.mjs
         run: git diff --exit-code -- syntaxes/
+
+      # The same pre-commit hooks as on a laptop, so a pull request cannot skip them.
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: '3.12'
+      - run: pip install pre-commit==4.5.1
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      - name: Pre-commit hooks on all files
+        # npm test and the grammar check ran above. Orca is not available here.
+        env:
+          SKIP: grammars-up-to-date,grammar-tests,orca-validate
+        run: pre-commit run --all-files --show-diff-on-failure
+      - name: Commit messages follow Conventional Commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then echo "No commit range to check."; exit 0; fi
+          for sha in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            git log -1 --format=%B "$sha" > "$RUNNER_TEMP/msg"
+            echo "$sha $(head -1 "$RUNNER_TEMP/msg")"
+            pre-commit run --hook-stage commit-msg conventional-pre-commit --commit-msg-filename "$RUNNER_TEMP/msg"
+          done
