@@ -1,4 +1,4 @@
-# dbt Syntax Highlighting (unofficial)
+# dbt Syntax Highlighting
 
 An Orca plugin that highlights dbt projects: SQL with Jinja, and YAML with Jinja.
 
