@@ -1,4 +1,8 @@
+<img src="images/icon.png" alt="dbt Syntax Highlighting logo" width="96">
+
 # dbt Syntax Highlighting
+
+![The title "dbt Syntax Highlighting" above a dbt model with highlighted SQL and Jinja](images/cover.png)
 
 An Orca plugin that highlights dbt projects: SQL with Jinja, and YAML with Jinja.
 
