@@ -1,5 +1,9 @@
 {
   "name": "dbt-syntax",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "devDependencies": {
+    "vscode-oniguruma": "2.0.1",
+    "vscode-textmate": "9.3.2"
+  }
 }
