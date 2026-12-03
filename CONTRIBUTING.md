@@ -85,6 +85,17 @@ To run all hooks on all files: `pre-commit run --all-files`
 
 GitHub Actions (`.github/workflows/test.yml`) runs `npm test` and the `syntaxes/` check on each push to `main` and on each pull request. It cannot run `orca plugin validate .`, because Orca is not available in GitHub Actions.
 
+## Release
+
+GitHub Actions creates the tag and the GitHub Release. You only change the version.
+
+1. In `orca-plugin.json`, set `version` to the new version, for example `0.2.0`. Use the `X.Y.Z` format.
+2. Commit the change, for example with the message `chore: release 0.2.0`.
+3. Push the commit to `main`.
+4. Make sure that the `test` workflow passes. Then the `release` job creates the tag `v0.2.0` and a GitHub Release with notes from the commit messages.
+
+If the tag exists, the `release` job does nothing. Orca installs the newest `vX.Y.Z` tag. Thus users get the new version only after the `release` job creates the tag.
+
 ## Before you open a pull request
 
 1. Run `pre-commit run --all-files`. All hooks must pass.
