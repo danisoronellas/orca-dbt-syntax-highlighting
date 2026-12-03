@@ -1,0 +1,443 @@
+{
+  "scopeName": "source.yaml.dbt",
+  "patterns": [
+    {
+      "include": "#comment"
+    },
+    {
+      "name": "keyword.control.document.yaml",
+      "match": "^(?:---|\\.\\.\\.)(?=[ \\t]|$)"
+    },
+    {
+      "name": "keyword.other.directive.yaml",
+      "match": "^%.*$"
+    },
+    {
+      "begin": "^([ \\t]*)(-)([ \\t]+)((?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^']|'')*'|[^\\s#'\"\\[\\]{},&*!|>%@`:?\\-][^:#]*?|[?:\\-][^\\s:#][^:#]*?))[ \\t]*(:)[ \\t]+(?:(&\\S+)[ \\t]+)?(?:(!\\S*)[ \\t]+)?([|>][-+1-9]*)[ \\t]*(#.*)?$",
+      "beginCaptures": {
+        "2": {
+          "name": "punctuation.definition.block.sequence.item.yaml"
+        },
+        "4": {
+          "name": "entity.name.tag.yaml"
+        },
+        "5": {
+          "name": "punctuation.separator.key-value.mapping.yaml"
+        },
+        "6": {
+          "name": "entity.name.type.anchor.yaml"
+        },
+        "7": {
+          "name": "storage.type.tag.yaml"
+        },
+        "8": {
+          "name": "keyword.control.flow.block-scalar.yaml"
+        },
+        "9": {
+          "name": "comment.line.number-sign.yaml"
+        }
+      },
+      "end": "^(?![ \\t]*$|\\1 \\3[ \\t]+\\S)",
+      "contentName": "string.unquoted.block.yaml",
+      "patterns": [
+        {
+          "include": "#jinja"
+        }
+      ]
+    },
+    {
+      "begin": "^([ \\t]*)(?:(-)[ \\t]+)?(?:((?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^']|'')*'|[^\\s#'\"\\[\\]{},&*!|>%@`:?\\-][^:#]*?|[?:\\-][^\\s:#][^:#]*?))[ \\t]*(:)[ \\t]+)?(?:(&\\S+)[ \\t]+)?(?:(!\\S*)[ \\t]+)?([|>][-+1-9]*)[ \\t]*(#.*)?$",
+      "beginCaptures": {
+        "2": {
+          "name": "punctuation.definition.block.sequence.item.yaml"
+        },
+        "3": {
+          "name": "entity.name.tag.yaml"
+        },
+        "4": {
+          "name": "punctuation.separator.key-value.mapping.yaml"
+        },
+        "5": {
+          "name": "entity.name.type.anchor.yaml"
+        },
+        "6": {
+          "name": "storage.type.tag.yaml"
+        },
+        "7": {
+          "name": "keyword.control.flow.block-scalar.yaml"
+        },
+        "8": {
+          "name": "comment.line.number-sign.yaml"
+        }
+      },
+      "end": "^(?![ \\t]*$|\\1[ \\t]+\\S)",
+      "contentName": "string.unquoted.block.yaml",
+      "patterns": [
+        {
+          "include": "#jinja"
+        }
+      ]
+    },
+    {
+      "include": "#jinja"
+    },
+    {
+      "include": "#key"
+    },
+    {
+      "match": "(?:^|(?<=[ \\t]))(-)(?=[ \\t]|$)",
+      "captures": {
+        "1": {
+          "name": "punctuation.definition.block.sequence.item.yaml"
+        }
+      }
+    },
+    {
+      "include": "#flow"
+    },
+    {
+      "include": "#node"
+    },
+    {
+      "name": "string.unquoted.plain.out.yaml",
+      "begin": "[^\\s#'\"\\[\\]{},&*!|>%@`\\-?:]|[\\-?:](?=\\S)",
+      "end": "(?=[ \\t]+#|[ \\t]*$)",
+      "patterns": [
+        {
+          "include": "#jinja-in-string"
+        }
+      ]
+    }
+  ],
+  "repository": {
+    "jinja": {
+      "patterns": [
+        {
+          "name": "comment.block.jinja",
+          "begin": "\\{#",
+          "end": "#\\}"
+        },
+        {
+          "name": "meta.embedded.block.jinja",
+          "begin": "(\\{%[-+]?)\\s*(\\w+)?",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.delimiter.tag.jinja"
+            },
+            "2": {
+              "name": "keyword.control.jinja"
+            }
+          },
+          "end": "[-+]?%\\}",
+          "endCaptures": {
+            "0": {
+              "name": "keyword.other.delimiter.tag.jinja"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#jinja-expr"
+            }
+          ]
+        },
+        {
+          "name": "meta.embedded.expression.jinja",
+          "begin": "\\{\\{[-+]?",
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.other.delimiter.expression.jinja"
+            }
+          },
+          "end": "[-+]?\\}\\}",
+          "endCaptures": {
+            "0": {
+              "name": "keyword.other.delimiter.expression.jinja"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#jinja-expr"
+            }
+          ]
+        }
+      ]
+    },
+    "jinja-in-string": {
+      "patterns": [
+        {
+          "name": "comment.block.jinja",
+          "begin": "\\{#",
+          "end": "#\\}|(?=['\"`])|$",
+          "applyEndPatternLast": 1
+        },
+        {
+          "name": "meta.embedded.block.jinja",
+          "begin": "(\\{%[-+]?)\\s*(\\w+)?",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.delimiter.tag.jinja"
+            },
+            "2": {
+              "name": "keyword.control.jinja"
+            }
+          },
+          "end": "[-+]?%\\}|(?=['\"`])|$",
+          "applyEndPatternLast": 1,
+          "endCaptures": {
+            "0": {
+              "name": "keyword.other.delimiter.tag.jinja"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#jinja-expr"
+            }
+          ]
+        },
+        {
+          "name": "meta.embedded.expression.jinja",
+          "begin": "\\{\\{[-+]?",
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.other.delimiter.expression.jinja"
+            }
+          },
+          "end": "[-+]?\\}\\}|(?=['\"`])|$",
+          "applyEndPatternLast": 1,
+          "endCaptures": {
+            "0": {
+              "name": "keyword.other.delimiter.expression.jinja"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#jinja-expr"
+            }
+          ]
+        }
+      ]
+    },
+    "jinja-expr": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.jinja",
+          "match": "\"(?:[^\"\\\\]|\\\\.)*\""
+        },
+        {
+          "name": "string.quoted.single.jinja",
+          "match": "'(?:[^'\\\\]|\\\\.)*'"
+        },
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "#jinja-expr"
+            }
+          ]
+        },
+        {
+          "name": "constant.numeric.jinja",
+          "match": "\\b\\d+(?:\\.\\d+)?\\b"
+        },
+        {
+          "name": "constant.language.jinja",
+          "match": "\\b(?:true|false|none|True|False|None)\\b"
+        },
+        {
+          "name": "keyword.control.jinja",
+          "match": "\\b(?:if|elif|else|for|in|recursive|with|without|context|import|from|as|set)\\b"
+        },
+        {
+          "name": "keyword.control.jinja",
+          "match": "\\b(?:and|or|not|is)\\b"
+        },
+        {
+          "match": "\\b([A-Za-z_]\\w*)\\s*(=)(?!=)",
+          "captures": {
+            "1": {
+              "name": "variable.parameter.jinja"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.jinja"
+            }
+          }
+        },
+        {
+          "name": "support.variable.dbt",
+          "match": "\\b(?:ref|source|config|var|env_var|doc|is_incremental|this|target|adapter|run_query|log|return|exceptions|statement|load_result|execute|graph|model|modules|fromjson|tojson|fromyaml|toyaml|zip|invocation_id|run_started_at|flags|selected_resources|project_name|builtins|api|dbt|local_md5|print|caller|loop|varargs|kwargs)\\b"
+        },
+        {
+          "match": "(\\|)\\s*([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.filter.jinja"
+            },
+            "2": {
+              "name": "entity.name.type.filter.jinja"
+            }
+          }
+        },
+        {
+          "name": "entity.name.function.jinja",
+          "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()"
+        },
+        {
+          "name": "keyword.operator.jinja",
+          "match": "==|!=|<=|>=|[-+](?!%\\}|\\}\\})|%(?!\\})|[<>*/~]"
+        }
+      ]
+    },
+    "comment": {
+      "name": "comment.line.number-sign.yaml",
+      "match": "(?:^|(?<=[ \\t]))#.*$"
+    },
+    "key": {
+      "match": "(?:^|(?<=[\\s\\[{,]))((?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^']|'')*'|[^\\s#'\"\\[\\]{},&*!|>%@`:?\\-][^:#]*?|[?:\\-][^\\s:#][^:#]*?))[ \\t]*(:)(?=[ \\t]|$)",
+      "captures": {
+        "1": {
+          "name": "entity.name.tag.yaml"
+        },
+        "2": {
+          "name": "punctuation.separator.key-value.mapping.yaml"
+        }
+      }
+    },
+    "flow-key": {
+      "match": "(?:^|(?<=[\\s\\[{,]))((?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^']|'')*'|[^\\s#'\"\\[\\]{},&*!|>%@`:?\\-][^:#,\\[\\]{}]*?|[?:\\-][^\\s:#,\\[\\]{}][^:#,\\[\\]{}]*?))[ \\t]*(:)(?=[ \\t]|$)",
+      "captures": {
+        "1": {
+          "name": "entity.name.tag.yaml"
+        },
+        "2": {
+          "name": "punctuation.separator.key-value.mapping.yaml"
+        }
+      }
+    },
+    "node": {
+      "patterns": [
+        {
+          "name": "entity.name.type.anchor.yaml",
+          "match": "&[^\\s,\\[\\]{}]+"
+        },
+        {
+          "name": "entity.name.type.alias.yaml",
+          "match": "\\*[^\\s,\\[\\]{}]+"
+        },
+        {
+          "name": "storage.type.tag.yaml",
+          "match": "!(?:<[^>]*>|[\\w!.\\-/%:]*)"
+        },
+        {
+          "name": "string.quoted.double.yaml",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.yaml",
+              "match": "\\\\."
+            },
+            {
+              "include": "#jinja-in-string"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.single.yaml",
+          "begin": "'",
+          "end": "'(?!')",
+          "patterns": [
+            {
+              "name": "constant.character.escape.yaml",
+              "match": "''"
+            },
+            {
+              "include": "#jinja-in-string"
+            }
+          ]
+        },
+        {
+          "name": "constant.language.boolean.yaml",
+          "match": "(?<![^\\s\\[{,])(?:true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF)(?=[ \\t]*(?:$|#|[,\\]}]))"
+        },
+        {
+          "name": "constant.language.null.yaml",
+          "match": "(?<![^\\s\\[{,])(?:null|Null|NULL|~)(?=[ \\t]*(?:$|#|[,\\]}]))"
+        },
+        {
+          "name": "constant.numeric.yaml",
+          "match": "(?<![^\\s\\[{,])(?:[-+]?(?:\\d[\\d_]*(?:\\.\\d*)?|\\.\\d+)(?:[eE][-+]?\\d+)?|0x[0-9a-fA-F_]+|0o[0-7_]+|[-+]?\\.(?:inf|Inf|INF)|\\.(?:nan|NaN|NAN))(?=[ \\t]*(?:$|#|[,\\]}]))"
+        }
+      ]
+    },
+    "flow": {
+      "patterns": [
+        {
+          "begin": "\\[",
+          "end": "\\]",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.sequence.begin.yaml"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.sequence.end.yaml"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#flow-content"
+            }
+          ]
+        },
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "beginCaptures": {
+            "0": {
+              "name": "punctuation.definition.mapping.begin.yaml"
+            }
+          },
+          "endCaptures": {
+            "0": {
+              "name": "punctuation.definition.mapping.end.yaml"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#flow-content"
+            }
+          ]
+        }
+      ]
+    },
+    "flow-content": {
+      "patterns": [
+        {
+          "include": "#comment"
+        },
+        {
+          "include": "#jinja"
+        },
+        {
+          "include": "#flow"
+        },
+        {
+          "include": "#flow-key"
+        },
+        {
+          "name": "punctuation.separator.yaml",
+          "match": ","
+        },
+        {
+          "include": "#node"
+        },
+        {
+          "name": "string.unquoted.plain.in.yaml",
+          "match": "(?:[^\\s#'\"\\[\\]{},&*!|>%@`\\-?:]|[\\-?:](?=[^\\s,\\]}]))[^,\\[\\]{}#]*?(?=[ \\t]*(?:[,\\]}]|#|$))"
+        }
+      ]
+    }
+  }
+}

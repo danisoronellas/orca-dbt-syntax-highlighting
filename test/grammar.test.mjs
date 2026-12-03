@@ -8,7 +8,7 @@ import oniguruma from 'vscode-oniguruma'
 const wasm = readFileSync(createRequire(import.meta.url).resolve('vscode-oniguruma/release/onig.wasm'))
 await oniguruma.loadWASM(wasm.buffer.slice(wasm.byteOffset, wasm.byteOffset + wasm.byteLength))
 
-const FILES = { 'source.sql.dbt': 'dbt-sql' }
+const FILES = { 'source.sql.dbt': 'dbt-sql', 'source.yaml.dbt': 'dbt-yaml' }
 const registry = new vsctm.Registry({
   onigLib: Promise.resolve({
     createOnigScanner: (patterns) => new oniguruma.OnigScanner(patterns),
@@ -95,6 +95,34 @@ test('plain SQL (no dbt): Postgres, Snowflake and BigQuery syntax', async () => 
   is(l, '$$ select', /string\.quoted\.other\.dollar\.sql/)
   is(l, 'select 2', /keyword\.other\.sql/)
   isNot(l, 'select 2', /string/)
+})
+
+test('dbt YAML: keys, scalars, Jinja, block scalars, comments', async () => {
+  const l = await tokenizeFixture('source.yaml.dbt', 'schema.yml')
+  is(l, 'models', /entity\.name\.tag\.yaml/)
+  is(l, '2', /constant\.numeric\.yaml/)
+  is(l, '# the mart', /comment\.line\.number-sign\.yaml/)
+  is(l, 'doc', /string\.quoted\.single\.yaml.*support\.variable\.dbt/)
+  is(l, 'true', /constant\.language\.boolean\.yaml/)
+  is(l, 'sales, daily', /string\.unquoted\.plain\.in\.yaml/)
+  is(l, '+schema', /entity\.name\.tag\.yaml/)
+  is(l, 'env_var', /support\.variable\.dbt/)
+  is(l, 'Unique id for the order, and', /string\.unquoted\.plain\.out\.yaml/)
+  is(l, 'unique', /string\.unquoted\.plain\.out\.yaml/)
+  is(l, 'accepted_values', /entity\.name\.tag\.yaml/)
+  is(l, "'a'", /string\.quoted\.single\.yaml/)
+  is(l, 'on, yes', /string\.unquoted\.block\.yaml/)
+  isNot(l, 'on, yes', /constant/)
+  is(l, 'meta', /entity\.name\.tag\.yaml/) // block scalar ended at the sibling key
+  is(l, '&owner', /entity\.name\.type\.anchor\.yaml/)
+  is(l, '*owner', /entity\.name\.type\.alias\.yaml/)
+  is(l, '0.75', /constant\.numeric\.yaml/)
+  is(l, '#anchor', /string\.unquoted\.plain\.out\.yaml/) // `#` without a space before it is not a comment
+  // A test `where:` with Jinja statements inside a quoted string.
+  is(l, '{% »if flags', /string\.quoted\.double\.yaml.*keyword\.control\.jinja/)
+  is(l, 'flags', /support\.variable\.dbt/)
+  is(l, '{% »endif', /keyword\.control\.jinja/)
+  is(l, 'event_date >=', /string\.quoted\.double\.yaml$/)
 })
 
 // SQL is case-insensitive; Jinja and dbt names are not (`Ref` is not dbt's `ref`).
@@ -302,3 +330,12 @@ for (const file of readdirSync(new URL('../scripts/reference/', import.meta.url)
     }
   })
 }
+
+test('manifest: dbt YAML claims only the fixed-name dbt files, never every .yml', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../orca-plugin.json', import.meta.url)))
+  const yaml = manifest.contributes.syntaxes.find((s) => s.id === 'dbt-yaml')
+  assert.equal(yaml.extensions, undefined)
+  assert.deepEqual(yaml.filenames, [
+    'dbt_project.yml', 'profiles.yml', 'packages.yml', 'dependencies.yml', 'selectors.yml', 'catalogs.yml', 'dbt_cloud.yml',
+  ])
+})

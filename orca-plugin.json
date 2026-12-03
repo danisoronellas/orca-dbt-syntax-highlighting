@@ -20,6 +20,22 @@
         "extensions": [
           ".sql"
         ]
+      },
+      {
+        "id": "dbt-yaml",
+        "title": "dbt YAML",
+        "scopeName": "source.yaml.dbt",
+        "path": "syntaxes/dbt-yaml.tmLanguage.json",
+        "configuration": "syntaxes/yaml.language-configuration.json",
+        "filenames": [
+          "dbt_project.yml",
+          "profiles.yml",
+          "packages.yml",
+          "dependencies.yml",
+          "selectors.yml",
+          "catalogs.yml",
+          "dbt_cloud.yml"
+        ]
       }
     ]
   }

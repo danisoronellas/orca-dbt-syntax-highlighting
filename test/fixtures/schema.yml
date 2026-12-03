@@ -1,0 +1,31 @@
+version: 2
+
+models:
+  - name: fct_orders  # the mart
+    description: '{{ doc("fct_orders") }}'
+    config:
+      enabled: true
+      tags: [sales, daily]
+      +schema: "{{ env_var('DBT_SCHEMA') }}"
+    columns:
+      - name: id
+        description: Unique id for the order, and for refunds
+        data_tests:
+          - unique
+          - accepted_values:
+              values: ['a', 'b']
+      - name: notes
+        description: |
+          Free text: on, yes, for, select.
+        meta:
+          owner: &owner analytics
+      - name: owner_copy
+        meta:
+          owner: *owner
+          threshold: 0.75
+          url: http://example.com/#anchor
+      - name: event_date
+        data_tests:
+          - not_null:
+              config:
+                where: "{% if flags.FULL_REFRESH %}1=1{% else %}event_date >= current_date() - 30{% endif %}"

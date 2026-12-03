@@ -5,6 +5,7 @@ import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 
 const r = String.raw
 const json = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url)))
+const YAML = 'source.yaml.dbt'
 const SQL = 'source.sql.dbt'
 const words = (list, flags = '') => `${flags}\\b(?:${list.join('|')})\\b`
 
@@ -83,6 +84,147 @@ const JINJA_REPO = {
   },
 }
 
+
+// ---------------------------------------------------------------- YAML
+
+// A mapping key: quoted, or plain (cannot start with an indicator character).
+const KEY = r`(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s#'"\[\]{},&*!|>%@` + '`' + r`:?\-][^:#]*?|[?:\-][^\s:#][^:#]*?)`
+const FLOW_KEY = r`(?:"(?:[^"\\]|\\.)*"|'(?:[^']|'')*'|[^\s#'"\[\]{},&*!|>%@` + '`' + r`:?\-][^:#,\[\]{}]*?|[?:\-][^\s:#,\[\]{}][^:#,\[\]{}]*?)`
+// What may follow a block scalar key: anchor, tag, the indicator (| or >), a comment.
+const BLOCK_TAIL = r`(?:(&\S+)[ \t]+)?(?:(!\S*)[ \t]+)?([|>][-+1-9]*)[ \t]*(#.*)?$`
+// Before a scalar: line start, whitespace or flow punctuation, so `xyes` or `a-1` never match.
+const AT_SCALAR = r`(?<![^\s\[{,])`
+const SCALAR_END = r`(?=[ \t]*(?:$|#|[,\]}]))`
+
+const tag = { name: 'entity.name.tag.yaml' }
+const colon = { name: 'punctuation.separator.key-value.mapping.yaml' }
+const dash = { name: 'punctuation.definition.block.sequence.item.yaml' }
+const blockTailCaptures = (first) => ({
+  [first]: { name: 'entity.name.type.anchor.yaml' },
+  [first + 1]: { name: 'storage.type.tag.yaml' },
+  [first + 2]: { name: 'keyword.control.flow.block-scalar.yaml' },
+  [first + 3]: { name: 'comment.line.number-sign.yaml' },
+})
+
+// Block scalars (`key: |`, `- key: >-`, `- |`). The body is every following line indented deeper
+// than the key; `\1 \3` rebuilds the key's column on a `- key:` line (the space stands for the dash).
+function blockScalars(keyPattern, keyScope, bodyName, bodyPatterns) {
+  return [
+    {
+      begin: `^([ \\t]*)(-)([ \\t]+)(${keyPattern})[ \\t]*(:)[ \\t]+${BLOCK_TAIL}`,
+      beginCaptures: { 2: dash, 4: keyScope, 5: colon, ...blockTailCaptures(6) },
+      end: r`^(?![ \t]*$|\1 \3[ \t]+\S)`,
+      contentName: bodyName,
+      patterns: bodyPatterns,
+    },
+    {
+      begin: `^([ \\t]*)(?:(-)[ \\t]+)?(?:(${keyPattern})[ \\t]*(:)[ \\t]+)?${BLOCK_TAIL}`,
+      beginCaptures: { 2: dash, 3: keyScope, 4: colon, ...blockTailCaptures(5) },
+      end: r`^(?![ \t]*$|\1[ \t]+\S)`,
+      contentName: bodyName,
+      patterns: bodyPatterns,
+    },
+  ]
+}
+
+const yaml = {
+  scopeName: YAML,
+  patterns: [
+    { include: '#comment' },
+    { name: 'keyword.control.document.yaml', match: r`^(?:---|\.\.\.)(?=[ \t]|$)` },
+    { name: 'keyword.other.directive.yaml', match: r`^%.*$` },
+    ...blockScalars(KEY, tag, 'string.unquoted.block.yaml', [{ include: '#jinja' }]),
+    { include: '#jinja' },
+    { include: '#key' },
+    { match: r`(?:^|(?<=[ \t]))(-)(?=[ \t]|$)`, captures: { 1: dash } },
+    { include: '#flow' },
+    { include: '#node' },
+    {
+      // A plain scalar runs to the end of the line or a ` #` comment, and may hold Jinja.
+      name: 'string.unquoted.plain.out.yaml',
+      begin: r`[^\s#'"\[\]{},&*!|>%@` + '`' + r`\-?:]|[\-?:](?=\S)`,
+      end: r`(?=[ \t]+#|[ \t]*$)`,
+      patterns: [{ include: '#jinja-in-string' }],
+    },
+  ],
+  repository: {
+    ...JINJA_REPO,
+    comment: { name: 'comment.line.number-sign.yaml', match: r`(?:^|(?<=[ \t]))#.*$` },
+    key: {
+      match: `(?:^|(?<=[\\s\\[{,]))(${KEY})[ \\t]*(:)(?=[ \\t]|$)`,
+      captures: { 1: tag, 2: colon },
+    },
+    // Inside `{ }` and `[ ]` a plain key stops at flow punctuation: `{a: b, c: d}` has keys a and c.
+    'flow-key': {
+      match: `(?:^|(?<=[\\s\\[{,]))(${FLOW_KEY})[ \\t]*(:)(?=[ \\t]|$)`,
+      captures: { 1: tag, 2: colon },
+    },
+    node: {
+      patterns: [
+        { name: 'entity.name.type.anchor.yaml', match: r`&[^\s,\[\]{}]+` },
+        { name: 'entity.name.type.alias.yaml', match: r`\*[^\s,\[\]{}]+` },
+        { name: 'storage.type.tag.yaml', match: r`!(?:<[^>]*>|[\w!.\-/%:]*)` },
+        {
+          name: 'string.quoted.double.yaml',
+          begin: '"',
+          end: '"',
+          patterns: [{ name: 'constant.character.escape.yaml', match: r`\\.` }, { include: '#jinja-in-string' }],
+        },
+        {
+          name: 'string.quoted.single.yaml',
+          begin: "'",
+          end: "'(?!')",
+          patterns: [{ name: 'constant.character.escape.yaml', match: "''" }, { include: '#jinja-in-string' }],
+        },
+        {
+          // YAML 1.1 booleans too: dbt reads YAML with PyYAML, where yes/no/on/off are booleans.
+          name: 'constant.language.boolean.yaml',
+          match: `${AT_SCALAR}(?:true|True|TRUE|false|False|FALSE|yes|Yes|YES|no|No|NO|on|On|ON|off|Off|OFF)${SCALAR_END}`,
+        },
+        { name: 'constant.language.null.yaml', match: `${AT_SCALAR}(?:null|Null|NULL|~)${SCALAR_END}` },
+        {
+          name: 'constant.numeric.yaml',
+          match:
+            AT_SCALAR +
+            r`(?:[-+]?(?:\d[\d_]*(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?|0x[0-9a-fA-F_]+|0o[0-7_]+|[-+]?\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))` +
+            SCALAR_END,
+        },
+      ],
+    },
+    flow: {
+      patterns: [
+        {
+          begin: r`\[`,
+          end: r`\]`,
+          beginCaptures: { 0: { name: 'punctuation.definition.sequence.begin.yaml' } },
+          endCaptures: { 0: { name: 'punctuation.definition.sequence.end.yaml' } },
+          patterns: [{ include: '#flow-content' }],
+        },
+        {
+          begin: r`\{`,
+          end: r`\}`,
+          beginCaptures: { 0: { name: 'punctuation.definition.mapping.begin.yaml' } },
+          endCaptures: { 0: { name: 'punctuation.definition.mapping.end.yaml' } },
+          patterns: [{ include: '#flow-content' }],
+        },
+      ],
+    },
+    'flow-content': {
+      patterns: [
+        { include: '#comment' },
+        { include: '#jinja' },
+        { include: '#flow' },
+        { include: '#flow-key' },
+        { name: 'punctuation.separator.yaml', match: ',' },
+        { include: '#node' },
+        {
+          name: 'string.unquoted.plain.in.yaml',
+          match: r`(?:[^\s#'"\[\]{},&*!|>%@` + '`' + r`\-?:]|[\-?:](?=[^\s,\]}]))[^,\[\]{}#]*?(?=[ \t]*(?:[,\]}]|#|$))`,
+        },
+      ],
+    },
+  },
+}
 
 // ---------------------------------------------------------------- SQL (Databricks flavour)
 
@@ -192,7 +334,7 @@ const sql = {
   },
 }
 
-for (const [file, grammar] of [['dbt-sql', sql]]) {
+for (const [file, grammar] of [['dbt-yaml', yaml], ['dbt-sql', sql]]) {
   writeFileSync(
     new URL(`../syntaxes/${file}.tmLanguage.json`, import.meta.url),
     `${JSON.stringify(grammar, null, 2)}\n`,
