@@ -101,6 +101,9 @@ const SQL_KEYWORDS = [
   'metrics', 'truncate', 'optimize', 'zorder', 'vacuum', 'analyze', 'compute', 'statistics',
   'primary', 'key', 'foreign', 'references', 'constraint', 'default', 'generated', 'always',
   'identity', 'explain', 'exclude',
+  // MySQL, SQL Server, ClickHouse, Spark
+  'unsigned', 'duplicate', 'straight_join', 'apply', 'final', 'prewhere', 'settings', 'global',
+  'engine', 'ttl', 'stored', 'options',
   // Snowflake, BigQuery, Postgres, Redshift, DuckDB
   'returning', 'sample', 'tablesample', 'asof', 'match_recognize', 'connect', 'start', 'transient',
   'secure', 'clone', 'copy', 'stage', 'procedure', 'declare', 'begin', 'commit', 'rollback',
@@ -117,6 +120,11 @@ const SQL_TYPES = [
   'jsonb', 'object', 'uuid', 'timestamptz', 'timestamp_tz', 'datetime', 'time', 'timetz', 'serial',
   'bigserial', 'money', 'super', 'varbinary', 'nvarchar', 'nchar', 'float4', 'float8', 'int2', 'int4',
   'int8', 'hugeint', 'blob',
+  // SQL Server, MySQL, ClickHouse
+  'datetime2', 'datetimeoffset', 'smalldatetime', 'uniqueidentifier', 'bit', 'ntext', 'mediumint',
+  'tinytext', 'mediumtext', 'longtext', 'enum', 'uint8', 'uint16', 'uint32', 'uint64', 'uint128',
+  'uint256', 'int16', 'int32', 'int128', 'int256', 'float32', 'datetime64', 'date32', 'decimal32',
+  'decimal64', 'decimal128', 'fixedstring', 'nullable', 'lowcardinality', 'ipv4', 'ipv6',
 ]
 
 const sql = {
@@ -128,6 +136,9 @@ const sql = {
       patterns: [
         { include: '#jinja' },
         { name: 'comment.line.double-dash.sql', match: r`--.*$` },
+        // MySQL, ClickHouse and BigQuery `#` comments: at the line start, or `# ` after a space.
+        // Postgres `#>>`, `#>`, `#-` and SQL Server `#temp` stay operators; Postgres XOR `a # b` does not.
+        { name: 'comment.line.number-sign.sql', match: r`^[ \t]*#(?![>#\-]).*$|(?<=[ \t])#(?=[ \t]).*$` },
         { name: 'comment.block.sql', begin: r`/\*`, end: r`\*/` },
         {
           name: 'string.quoted.single.sql',

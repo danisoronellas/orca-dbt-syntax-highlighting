@@ -188,6 +188,41 @@ const WAREHOUSES = {
     ['tablesample', KW],
     ['interval', KW],
   ],
+  mysql: [
+    ["don't remove", /comment\.line\.number-sign\.sql/], // a hash comment, not an open string
+    ['->>', /keyword\.operator\.sql/],
+    ['unsigned', KW],
+    ["\\'", /string\.quoted\.single\.sql.*constant\.character\.escape\.sql/],
+    ['`order`', /variable\.other\.quoted\.sql/],
+    ['interval', KW],
+    ["trailing hash comment, it's", /comment\.line\.number-sign\.sql/],
+    ['limit', KW],
+  ],
+  sqlserver: [
+    ['as_columnstore', /variable\.parameter\.jinja/],
+    ['top', KW],
+    ['[Order Id]', /comment|string/, 'not'],
+    ["N'none", /string/, 'not'], // the N prefix is a plain word...
+    ["'none'", /string\.quoted\.single\.sql/], // ...and the string starts at the quote
+    ['isnull', FN],
+    ['datetime2', TYPE],
+    ['bit', TYPE],
+    ['apply', KW],
+    ['<>', /keyword\.operator\.sql/],
+  ],
+  trino: [
+    ['"\'PARQUET\'"', /string\.quoted\.double\.jinja/],
+    ['approx_distinct', FN],
+    ['->', /keyword\.operator\.sql/],
+    ['try(', FN],
+    ['decimal', TYPE],
+    ['timestamp', TYPE],
+    ["'2024-01-01", /string\.quoted\.single\.sql/],
+    ['time zone', TYPE],
+    ['"select"', /variable\.other\.quoted\.double\.sql/], // a quoted name, not the keyword
+    ['unnest', FN],
+    ["'1'", /string\.quoted\.single\.sql/],
+  ],
   spark: [
     ['file_format', /variable\.parameter\.jinja/],
     ['BROADCAST', /comment\.block\.sql/], // a query hint is a block comment
@@ -199,6 +234,22 @@ const WAREHOUSES = {
     ['rlike', KW],
     ['distribute', KW],
     ['sort', KW],
+  ],
+  clickhouse: [
+    ['engine', /variable\.parameter\.jinja/],
+    ["it's documented", /comment\.line\.number-sign\.sql/],
+    ['toStartOfDay', FN],
+    ['CAST', KW],
+    ['Nullable', TYPE],
+    ['Decimal', TYPE],
+    ['UInt64', TYPE],
+    ['DateTime64', TYPE],
+    ['LowCardinality', TYPE],
+    ['arrayMap', FN],
+    ['final', KW],
+    ['join tags', KW], // 'array' in ARRAY JOIN keeps its type color
+    ['prewhere', KW],
+    ['settings', KW],
   ],
 }
 
