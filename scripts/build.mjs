@@ -7,6 +7,68 @@ const r = String.raw
 const SQL = 'source.sql.dbt'
 const words = (list, flags = '') => `${flags}\\b(?:${list.join('|')})\\b`
 
+// ---------------------------------------------------------------- Jinja
+
+// The Jinja rules: `{# #}` comments, `{% %}` statements and `{{ }}` expressions.
+function jinjaBlocks() {
+  const end = (re) => ({ end: re })
+  return [
+    { name: 'comment.block.jinja', begin: r`\{#`, ...end(r`#\}`) },
+    {
+      name: 'meta.embedded.block.jinja',
+      begin: r`(\{%[-+]?)\s*(\w+)?`,
+      beginCaptures: {
+        1: { name: 'keyword.other.delimiter.tag.jinja' },
+        2: { name: 'keyword.control.jinja' },
+      },
+      ...end(r`[-+]?%\}`),
+      endCaptures: { 0: { name: 'keyword.other.delimiter.tag.jinja' } },
+      patterns: [{ include: '#jinja-expr' }],
+    },
+    {
+      name: 'meta.embedded.expression.jinja',
+      begin: r`\{\{[-+]?`,
+      beginCaptures: { 0: { name: 'keyword.other.delimiter.expression.jinja' } },
+      ...end(r`[-+]?\}\}`),
+      endCaptures: { 0: { name: 'keyword.other.delimiter.expression.jinja' } },
+      patterns: [{ include: '#jinja-expr' }],
+    },
+  ]
+}
+
+// Copied into each grammar's repository, so no grammar depends on another one for Jinja. Scope names
+// follow VS Code's Better Jinja grammar (used by the Orca plugin alvarovegaromero.jinja-syntax), so the
+// alvarovegaromero.jinja-palettes themes color dbt Jinja the same way as .j2 templates.
+const JINJA_REPO = {
+  jinja: { patterns: jinjaBlocks() },
+  'jinja-expr': {
+      patterns: [
+        { name: 'string.quoted.double.jinja', match: r`"(?:[^"\\]|\\.)*"` },
+        { name: 'string.quoted.single.jinja', match: r`'(?:[^'\\]|\\.)*'` },
+        // A dict literal: its own braces keep `{'a': {'b': 1}}` from closing the `{{ }}` early.
+        { begin: r`\{`, end: r`\}`, patterns: [{ include: '#jinja-expr' }] },
+        { name: 'constant.numeric.jinja', match: r`\b\d+(?:\.\d+)?\b` },
+        { name: 'constant.language.jinja', match: words(['true', 'false', 'none', 'True', 'False', 'None']) },
+        {
+          name: 'keyword.control.jinja',
+          match: words(['if', 'elif', 'else', 'for', 'in', 'recursive', 'with', 'without', 'context', 'import', 'from', 'as', 'set']),
+        },
+        { name: 'keyword.control.jinja', match: words(['and', 'or', 'not', 'is']) },
+        {
+          match: r`\b([A-Za-z_]\w*)\s*(=)(?!=)`,
+          captures: { 1: { name: 'variable.parameter.jinja' }, 2: { name: 'keyword.operator.assignment.jinja' } },
+        },
+        {
+          match: r`(\|)\s*([A-Za-z_]\w*)`,
+          captures: { 1: { name: 'keyword.operator.filter.jinja' }, 2: { name: 'entity.name.type.filter.jinja' } },
+        },
+        { name: 'entity.name.function.jinja', match: r`\b[A-Za-z_]\w*(?=\s*\()` },
+        { name: 'keyword.operator.jinja', match: r`==|!=|<=|>=|[<>+\-*/%~]` },
+      ],
+  },
+}
+
+
 // ---------------------------------------------------------------- SQL (Databricks flavour)
 
 const SQL_KEYWORDS = [
@@ -34,10 +96,12 @@ const SQL_TYPES = [
 
 const sql = {
   scopeName: SQL,
-  patterns: [{ include: '#sql' }],
+  patterns: [{ include: '#jinja' }, { include: '#sql' }],
   repository: {
+    ...JINJA_REPO,
     sql: {
       patterns: [
+        { include: '#jinja' },
         { name: 'comment.line.double-dash.sql', match: r`--.*$` },
         { name: 'comment.block.sql', begin: r`/\*`, end: r`\*/` },
         {

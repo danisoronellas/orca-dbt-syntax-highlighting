@@ -49,8 +49,25 @@ function scopesOf(lines, needle, nth = 0) {
 const is = (lines, needle, scope, nth) => assert.match(scopesOf(lines, needle, nth), scope, needle)
 const isNot = (lines, needle, scope, nth) => assert.doesNotMatch(scopesOf(lines, needle, nth), scope, needle)
 
+test('dbt model: SQL plus Jinja', async () => {
+  const l = await tokenizeFixture('source.sql.dbt', 'model.sql')
+  is(l, 'one row per', /comment\.line\.double-dash\.sql/)
+  is(l, 'select', /keyword\.other\.sql/)
+  is(l, 'if', /keyword\.control\.jinja/)
+  is(l, 'a jinja comment', /comment\.block\.jinja/)
+  // Better Jinja scope names, so Jinja themes color dbt files the same way as .j2 templates.
+  is(l, '{{ config', /keyword\.other\.delimiter\.expression\.jinja/)
+  is(l, '{% if', /keyword\.other\.delimiter\.tag\.jinja/)
+  is(l, 'date)', /storage\.type\.sql/)
+})
+
 test('plain SQL (no dbt): Postgres, Snowflake and BigQuery syntax', async () => {
   const l = await tokenizeFixture('source.sql.dbt', 'plain.sql')
+  // No Jinja anywhere, except the one line that holds a literal '{{' in a string.
+  for (const { text, tokens } of l) {
+    if (text.includes('literal_line')) continue
+    for (const t of tokens) assert.doesNotMatch(t.scopes.join(' '), /jinja/, text)
+  }
   isNot(l, 'events (', /function/) // a table name before a column list, not a call
   isNot(l, 'events (payload', /function/)
   is(l, '"Order"', /variable\.other\.quoted\.double\.sql/)

@@ -2,12 +2,137 @@
   "scopeName": "source.sql.dbt",
   "patterns": [
     {
+      "include": "#jinja"
+    },
+    {
       "include": "#sql"
     }
   ],
   "repository": {
+    "jinja": {
+      "patterns": [
+        {
+          "name": "comment.block.jinja",
+          "begin": "\\{#",
+          "end": "#\\}"
+        },
+        {
+          "name": "meta.embedded.block.jinja",
+          "begin": "(\\{%[-+]?)\\s*(\\w+)?",
+          "beginCaptures": {
+            "1": {
+              "name": "keyword.other.delimiter.tag.jinja"
+            },
+            "2": {
+              "name": "keyword.control.jinja"
+            }
+          },
+          "end": "[-+]?%\\}",
+          "endCaptures": {
+            "0": {
+              "name": "keyword.other.delimiter.tag.jinja"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#jinja-expr"
+            }
+          ]
+        },
+        {
+          "name": "meta.embedded.expression.jinja",
+          "begin": "\\{\\{[-+]?",
+          "beginCaptures": {
+            "0": {
+              "name": "keyword.other.delimiter.expression.jinja"
+            }
+          },
+          "end": "[-+]?\\}\\}",
+          "endCaptures": {
+            "0": {
+              "name": "keyword.other.delimiter.expression.jinja"
+            }
+          },
+          "patterns": [
+            {
+              "include": "#jinja-expr"
+            }
+          ]
+        }
+      ]
+    },
+    "jinja-expr": {
+      "patterns": [
+        {
+          "name": "string.quoted.double.jinja",
+          "match": "\"(?:[^\"\\\\]|\\\\.)*\""
+        },
+        {
+          "name": "string.quoted.single.jinja",
+          "match": "'(?:[^'\\\\]|\\\\.)*'"
+        },
+        {
+          "begin": "\\{",
+          "end": "\\}",
+          "patterns": [
+            {
+              "include": "#jinja-expr"
+            }
+          ]
+        },
+        {
+          "name": "constant.numeric.jinja",
+          "match": "\\b\\d+(?:\\.\\d+)?\\b"
+        },
+        {
+          "name": "constant.language.jinja",
+          "match": "\\b(?:true|false|none|True|False|None)\\b"
+        },
+        {
+          "name": "keyword.control.jinja",
+          "match": "\\b(?:if|elif|else|for|in|recursive|with|without|context|import|from|as|set)\\b"
+        },
+        {
+          "name": "keyword.control.jinja",
+          "match": "\\b(?:and|or|not|is)\\b"
+        },
+        {
+          "match": "\\b([A-Za-z_]\\w*)\\s*(=)(?!=)",
+          "captures": {
+            "1": {
+              "name": "variable.parameter.jinja"
+            },
+            "2": {
+              "name": "keyword.operator.assignment.jinja"
+            }
+          }
+        },
+        {
+          "match": "(\\|)\\s*([A-Za-z_]\\w*)",
+          "captures": {
+            "1": {
+              "name": "keyword.operator.filter.jinja"
+            },
+            "2": {
+              "name": "entity.name.type.filter.jinja"
+            }
+          }
+        },
+        {
+          "name": "entity.name.function.jinja",
+          "match": "\\b[A-Za-z_]\\w*(?=\\s*\\()"
+        },
+        {
+          "name": "keyword.operator.jinja",
+          "match": "==|!=|<=|>=|[<>+\\-*/%~]"
+        }
+      ]
+    },
     "sql": {
       "patterns": [
+        {
+          "include": "#jinja"
+        },
         {
           "name": "comment.line.double-dash.sql",
           "match": "--.*$"
