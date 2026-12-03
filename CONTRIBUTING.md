@@ -82,6 +82,8 @@ The pre-commit hooks run on each commit:
 
 To run all hooks on all files: `pre-commit run --all-files`
 
+GitHub Actions (`.github/workflows/test.yml`) runs `npm test` and the `syntaxes/` check on each push to `main` and on each pull request. It cannot run `orca plugin validate .`, because Orca is not available in GitHub Actions.
+
 ## Before you open a pull request
 
 1. Run `pre-commit run --all-files`. All hooks must pass.
