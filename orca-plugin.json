@@ -10,6 +10,17 @@
   },
   "execution": "data",
   "contributes": {
-    "syntaxes": []
+    "syntaxes": [
+      {
+        "id": "dbt-sql",
+        "title": "dbt SQL",
+        "scopeName": "source.sql.dbt",
+        "path": "syntaxes/dbt-sql.tmLanguage.json",
+        "configuration": "syntaxes/sql.language-configuration.json",
+        "extensions": [
+          ".sql"
+        ]
+      }
+    ]
   }
 }

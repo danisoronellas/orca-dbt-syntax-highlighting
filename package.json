@@ -2,6 +2,10 @@
   "name": "dbt-syntax",
   "private": true,
   "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node scripts/build.mjs && node --test test/"
+  },
   "devDependencies": {
     "vscode-oniguruma": "2.0.1",
     "vscode-textmate": "9.3.2"
