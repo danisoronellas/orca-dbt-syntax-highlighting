@@ -8,16 +8,8 @@ The plugin is content only. It contains grammars and no code, so Orca does not a
 
 > [!WARNING]
 > **This plugin replaces the Orca highlighting for all `.sql`, `.yml` and `.yaml` files.**
-> This includes files that are not part of a dbt project, for example plain SQL scripts, GitHub Actions and Databricks bundles.
+> This includes files that are not part of a dbt project, for example plain SQL scripts, GitHub Actions and Databricks bundles. A file without Jinja looks like normal SQL or YAML.
 > To get the Orca colors back, disable the plugin in Orca.
-
-## Why it replaces all files
-
-Orca selects a grammar by the file name or the extension only. It cannot select a grammar by the folder or by the file content. As a result:
-
-- Every `.sql` file gets the dbt SQL grammar. A plain SQL file has no Jinja, so it looks like normal SQL.
-- Every `.yml` and `.yaml` file gets the dbt YAML grammar. dbt lets you give property files any name (`schema.yml`, `_models.yml`, `_orders.yml`). Thus the plugin cannot find them by name.
-- A YAML file without `{{ }}` or `{% %}` looks like normal YAML.
 
 ## dbt features
 
