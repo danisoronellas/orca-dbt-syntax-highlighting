@@ -92,9 +92,9 @@ GitHub Actions creates the tag and the GitHub Release. You only change the versi
 1. In `orca-plugin.json`, set `version` to the new version, for example `0.2.0`. Use the `X.Y.Z` format.
 2. Commit the change, for example with the message `chore: release 0.2.0`.
 3. Push the commit to `main`.
-4. Make sure that the `test` workflow passes. Then the `release` job creates the tag `v0.2.0` and a GitHub Release with notes from the commit messages.
+4. Make sure that the `release` workflow passes. It runs the tests first. Then it creates the tag `v0.2.0` and a GitHub Release with notes from the commit messages.
 
-If the tag exists, the `release` job does nothing. Orca installs the newest `vX.Y.Z` tag. Thus users get the new version only after the `release` job creates the tag.
+The `release` workflow (`.github/workflows/release.yml`) starts only when a push to `main` changes `orca-plugin.json`. If the version did not change or the tag exists, it does nothing. Orca installs the newest `vX.Y.Z` tag. Thus users get the new version only after the `release` workflow creates the tag.
 
 ## Before you open a pull request
 

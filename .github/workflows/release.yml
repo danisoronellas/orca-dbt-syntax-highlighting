@@ -1,0 +1,35 @@
+name: release
+
+# Tag and release when a push to main changes the version in orca-plugin.json.
+on:
+  push:
+    branches: [main]
+    paths: [orca-plugin.json]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+
+  release:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Create the tag and release for a new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          new=$(jq -r .version orca-plugin.json)
+          old=$(git show "$BEFORE:orca-plugin.json" 2>/dev/null | jq -r .version || true)
+          if [ -z "$old" ] || [ "$new" = "$old" ]; then echo "Version $new did not change (before: ${old:-unknown}). No release."; exit 0; fi
+          if ! echo "$new" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$'; then echo "::error::Version $new is not X.Y.Z"; exit 1; fi
+          if git rev-parse -q --verify "refs/tags/v$new" >/dev/null; then echo "Tag v$new exists. No release."; exit 0; fi
+          gh release create "v$new" --target "$GITHUB_SHA" --title "v$new" --generate-notes
