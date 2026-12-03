@@ -49,6 +49,39 @@ function scopesOf(lines, needle, nth = 0) {
 const is = (lines, needle, scope, nth) => assert.match(scopesOf(lines, needle, nth), scope, needle)
 const isNot = (lines, needle, scope, nth) => assert.doesNotMatch(scopesOf(lines, needle, nth), scope, needle)
 
+test('metric view: YAML body, prose stays prose, SQL in expr/on/filter', async () => {
+  const l = await tokenizeFixture('source.sql.dbt', 'metric_view.sql')
+  is(l, 'materialized', /variable\.parameter\.jinja/)
+  is(l, "'domain'", /string\.quoted\.single\.jinja/) // nested dicts in the config block
+  is(l, 'version', /entity\.name\.tag\.yaml/)
+  is(l, '1.1', /constant\.numeric\.yaml/)
+  // SQL keywords in YAML prose stay prose.
+  is(l, 'and what the order', /string\.unquoted\.block\.yaml/)
+  isNot(l, 'for each region', /keyword/)
+  is(l, 'ref', /support\.variable\.dbt/)
+  is(l, 'filter', /entity\.name\.tag\.yaml/)
+  is(l, 'AND', /meta\.embedded\.sql.*keyword\.other\.sql/)
+  is(l, "'2024-01-01'", /string\.quoted\.single\.sql/)
+  is(l, "'on'", /entity\.name\.tag\.yaml/)
+  is(l, '= customer', /keyword\.operator\.sql/)
+  is(l, 'display_name', /entity\.name\.tag\.yaml/)
+  is(l, 'Order date', /string\.unquoted\.plain\.out\.yaml/)
+  isNot(l, 'Order date', /keyword/)
+  is(l, 'purchase date', /string\.unquoted\.plain\.in\.yaml/)
+  is(l, 'Calendar date', /string\.unquoted\.block\.yaml/)
+  is(l, 'type: date', /entity\.name\.tag\.yaml/)
+  is(l, 'type: »date', /string\.unquoted\.plain\.out\.yaml/) // a YAML value, not the SQL type
+  is(l, 'COUNT', /meta\.embedded\.sql.*support\.function\.sql/)
+  is(l, 'CASE', /keyword\.other\.sql/)
+  is(l, "'completed'", /string\.quoted\.single\.sql/)
+  is(l, 'SUM', /meta\.embedded\.sql.*support\.function\.sql/) // `- expr:` on a dash line
+  is(l, 'name: »revenue', /string\.unquoted\.plain\.out\.yaml/) // ...ended at the line end
+  is(l, 'Free text with and', /string\.unquoted\.block\.yaml/)
+  is(l, 'name: commented', /entity\.name\.tag\.yaml/) // `- comment: |` body ended at the sibling key
+  is(l, 'NULLIF', /meta\.embedded\.sql.*support\.function\.sql/) // `expr: |` body is SQL
+  is(l, 'type: currency', /entity\.name\.tag\.yaml/) // ...and ended at the sibling key
+})
+
 test('dbt model: SQL plus Jinja', async () => {
   const l = await tokenizeFixture('source.sql.dbt', 'model.sql')
   is(l, 'config', /support\.variable\.dbt/)

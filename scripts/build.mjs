@@ -287,11 +287,31 @@ const MULTIWORD_TYPES = [...new Set(REFERENCE.flatMap((ref) => ref.multiword_typ
   .sort((a, b) => b.length - a.length)
   .map((t) => t.replace(/ /g, r`\s+`))
 
+// SQL-valued keys of a metric view: dimension/measure `expr`, join `on`, top-level `filter`.
+const MV_SQL_KEY = r`expr|filter|on|'on'|"on"`
+
 const sql = {
   scopeName: SQL,
-  patterns: [{ include: '#jinja' }, { include: '#sql' }],
+  patterns: [{ include: '#jinja' }, { include: '#metric-view' }, { include: '#sql' }],
   repository: {
     ...JINJA_REPO,
+    // dbt-databricks metric view: a YAML body that starts at `version:` and runs to the end of the file.
+    'metric-view': {
+      name: 'meta.embedded.metric-view.yaml',
+      begin: r`^(?=version[ \t]*:)`,
+      end: r`(?!)`,
+      patterns: [
+        ...blockScalars(MV_SQL_KEY, tag, 'meta.embedded.sql', [{ include: '#sql' }]),
+        {
+          begin: `(?:^|(?<=[ \\t]))(${MV_SQL_KEY})[ \\t]*(:)[ \\t]+(?=[^|>\\s"'#])`,
+          beginCaptures: { 1: tag, 2: colon },
+          end: '$',
+          contentName: 'meta.embedded.sql',
+          patterns: [{ include: '#sql' }],
+        },
+        { include: YAML },
+      ],
+    },
     sql: {
       patterns: [
         { include: '#jinja' },
