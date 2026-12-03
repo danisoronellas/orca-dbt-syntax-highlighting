@@ -419,3 +419,32 @@ test('manifest: dbt YAML claims all YAML, plus the fixed dbt names', () => {
     'dbt_project.yml', 'profiles.yml', 'packages.yml', 'dependencies.yml', 'selectors.yml', 'catalogs.yml', 'dbt_cloud.yml',
   ])
 })
+
+// Catalog images: Orca drops a release whose listed images are missing or break these limits
+// (docs/reference/plugin-manifest.md in the Orca repository).
+// shortcut: reads PNG sizes only; add a JPEG or WEBP reader when the manifest lists one.
+function pngSize(path) {
+  const bytes = readFileSync(new URL(`../${path}`, import.meta.url))
+  assert.equal(bytes.subarray(1, 4).toString(), 'PNG', `${path}: only PNG is checked`)
+  return { kb: bytes.length / 1024, width: bytes.readUInt32BE(16), height: bytes.readUInt32BE(20) }
+}
+
+test('manifest: catalog images exist and fit the Orca limits', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../orca-plugin.json', import.meta.url)))
+  const icon = pngSize(manifest.icon)
+  assert.ok(icon.width === icon.height && icon.width >= 128 && icon.kb <= 256, `icon: ${JSON.stringify(icon)}`)
+
+  const cover = pngSize(manifest.cover.path)
+  assert.ok(manifest.cover.alt, 'cover: alt text is required')
+  assert.ok(cover.width >= 800 && cover.height >= 500 && cover.kb <= 1024, `cover: ${JSON.stringify(cover)}`)
+
+  assert.ok(manifest.screenshots.length <= 6, 'at most 6 screenshots')
+  let totalKb = 0
+  for (const shot of manifest.screenshots) {
+    const size = pngSize(shot.path)
+    assert.ok(shot.alt, `${shot.path}: alt text is required`)
+    assert.ok(size.width >= 1280 && size.height >= 800 && size.kb <= 1536, `${shot.path}: ${JSON.stringify(size)}`)
+    totalKb += size.kb
+  }
+  assert.ok(totalKb <= 8 * 1024, `screenshots: ${totalKb} KB, at most 8 MB`)
+})
