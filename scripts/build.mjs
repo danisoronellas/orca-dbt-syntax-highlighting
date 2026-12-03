@@ -49,8 +49,7 @@ function jinjaBlocks(lineCapped) {
 }
 
 // Copied into each grammar's repository, so no grammar depends on another one for Jinja. Scope names
-// follow VS Code's Better Jinja grammar (used by the Orca plugin alvarovegaromero.jinja-syntax), so the
-// alvarovegaromero.jinja-palettes themes color dbt Jinja the same way as .j2 templates.
+// follow VS Code's Better Jinja grammar, so Jinja themes color dbt Jinja the same way as .j2 templates.
 const JINJA_REPO = {
   jinja: { patterns: jinjaBlocks(false) },
   'jinja-in-string': { patterns: jinjaBlocks(true) },
