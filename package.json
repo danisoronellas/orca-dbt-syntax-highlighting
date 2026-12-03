@@ -1,0 +1,5 @@
+{
+  "name": "dbt-syntax",
+  "private": true,
+  "type": "module"
+}
