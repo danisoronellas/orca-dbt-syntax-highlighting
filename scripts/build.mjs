@@ -126,12 +126,30 @@ function blockScalars(keyPattern, keyScope, bodyName, bodyPatterns) {
   ]
 }
 
+// A block scalar body from its first line on. YAML sets the body indentation from that first line,
+// so `\1` (its indentation) holds for every body line, and `while` ends the body with the block.
+const blockBody = (firstLine, name, patterns) => ({
+  begin: `^([ \\t]+)(?=${firstLine})`,
+  while: r`^(?:[ \t]*$|\1)`,
+  name,
+  patterns,
+})
+
+// Unit test fixture `rows: |` (dbt `format: sql`): SQL when the body starts with `select` or `with`.
+// A grammar cannot read the `format:` key, so a csv body (`id,name`) stays a plain block string.
+// No body scope (`undefined` drops `contentName`): each body rule sets its own.
+const UNIT_TEST_ROWS = blockScalars('rows', tag, undefined, [
+  blockBody(r`(?i:select|with)\b`, 'meta.embedded.sql', [{ include: '#sql' }]),
+  blockBody(r`\S`, 'string.unquoted.block.yaml', [{ include: '#jinja' }]),
+])
+
 const yaml = {
   scopeName: YAML,
   patterns: [
     { include: '#comment' },
     { name: 'keyword.control.document.yaml', match: r`^(?:---|\.\.\.)(?=[ \t]|$)` },
     { name: 'keyword.other.directive.yaml', match: r`^%.*$` },
+    ...UNIT_TEST_ROWS,
     ...blockScalars(KEY, tag, 'string.unquoted.block.yaml', [{ include: '#jinja' }]),
     { include: '#jinja' },
     { include: '#key' },
@@ -353,7 +371,11 @@ const sql = {
   },
 }
 
-for (const [file, grammar] of [['dbt-yaml', yaml], ['dbt-sql', sql]]) {
+// The YAML grammar gets its own copy of the SQL rules for unit test rows, so it does not depend on
+// the SQL grammar.
+const yamlWithSql = { ...yaml, repository: { ...yaml.repository, sql: sql.repository.sql } }
+
+for (const [file, grammar] of [['dbt-yaml', yamlWithSql], ['dbt-sql', sql]]) {
   writeFileSync(
     new URL(`../syntaxes/${file}.tmLanguage.json`, import.meta.url),
     `${JSON.stringify(grammar, null, 2)}\n`,

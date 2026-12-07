@@ -26,6 +26,7 @@ An Orca plugin that adds syntax highlighting to dbt projects: SQL with Jinja, an
 | Package macros | `{{ dbt_utils.generate_surrogate_key([...]) }}` | SQL |
 | Jinja inside strings | `'{{ var("start") }}'`, `` `{{ target.schema }}.orders` ``, `$$ … {{ x }} … $$` | SQL |
 | Jinja in quoted YAML values | `where: "{% if flags.FULL_REFRESH %}1=1{% endif %}"` | YAML |
+| SQL in unit test rows | `rows: \|` with a body that starts with `select` or `with` | YAML |
 | Databricks metric views | `expr: SUM(amount)`, `filter: status = 'done'` | SQL (Databricks only) |
 
 Not covered:

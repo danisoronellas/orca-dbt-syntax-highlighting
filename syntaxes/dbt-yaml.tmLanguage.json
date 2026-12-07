@@ -13,6 +13,104 @@
       "match": "^%.*$"
     },
     {
+      "begin": "^([ \\t]*)(-)([ \\t]+)(rows)[ \\t]*(:)[ \\t]+(?:(&\\S+)[ \\t]+)?(?:(!\\S*)[ \\t]+)?([|>][-+1-9]*)[ \\t]*(#.*)?$",
+      "beginCaptures": {
+        "2": {
+          "name": "punctuation.definition.block.sequence.item.yaml"
+        },
+        "4": {
+          "name": "entity.name.tag.yaml"
+        },
+        "5": {
+          "name": "punctuation.separator.key-value.mapping.yaml"
+        },
+        "6": {
+          "name": "entity.name.type.anchor.yaml"
+        },
+        "7": {
+          "name": "storage.type.tag.yaml"
+        },
+        "8": {
+          "name": "keyword.control.flow.block-scalar.yaml"
+        },
+        "9": {
+          "name": "comment.line.number-sign.yaml"
+        }
+      },
+      "end": "^(?![ \\t]*$|\\1 \\3[ \\t]+\\S)",
+      "patterns": [
+        {
+          "begin": "^([ \\t]+)(?=(?i:select|with)\\b)",
+          "while": "^(?:[ \\t]*$|\\1)",
+          "name": "meta.embedded.sql",
+          "patterns": [
+            {
+              "include": "#sql"
+            }
+          ]
+        },
+        {
+          "begin": "^([ \\t]+)(?=\\S)",
+          "while": "^(?:[ \\t]*$|\\1)",
+          "name": "string.unquoted.block.yaml",
+          "patterns": [
+            {
+              "include": "#jinja"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "begin": "^([ \\t]*)(?:(-)[ \\t]+)?(?:(rows)[ \\t]*(:)[ \\t]+)?(?:(&\\S+)[ \\t]+)?(?:(!\\S*)[ \\t]+)?([|>][-+1-9]*)[ \\t]*(#.*)?$",
+      "beginCaptures": {
+        "2": {
+          "name": "punctuation.definition.block.sequence.item.yaml"
+        },
+        "3": {
+          "name": "entity.name.tag.yaml"
+        },
+        "4": {
+          "name": "punctuation.separator.key-value.mapping.yaml"
+        },
+        "5": {
+          "name": "entity.name.type.anchor.yaml"
+        },
+        "6": {
+          "name": "storage.type.tag.yaml"
+        },
+        "7": {
+          "name": "keyword.control.flow.block-scalar.yaml"
+        },
+        "8": {
+          "name": "comment.line.number-sign.yaml"
+        }
+      },
+      "end": "^(?![ \\t]*$|\\1[ \\t]+\\S)",
+      "patterns": [
+        {
+          "begin": "^([ \\t]+)(?=(?i:select|with)\\b)",
+          "while": "^(?:[ \\t]*$|\\1)",
+          "name": "meta.embedded.sql",
+          "patterns": [
+            {
+              "include": "#sql"
+            }
+          ]
+        },
+        {
+          "begin": "^([ \\t]+)(?=\\S)",
+          "while": "^(?:[ \\t]*$|\\1)",
+          "name": "string.unquoted.block.yaml",
+          "patterns": [
+            {
+              "include": "#jinja"
+            }
+          ]
+        }
+      ]
+    },
+    {
       "begin": "^([ \\t]*)(-)([ \\t]+)((?:\"(?:[^\"\\\\]|\\\\.)*\"|'(?:[^']|'')*'|[^\\s#'\"\\[\\]{},&*!|>%@`:?\\-][^:#]*?|[?:\\-][^\\s:#][^:#]*?))[ \\t]*(:)[ \\t]+(?:(&\\S+)[ \\t]+)?(?:(!\\S*)[ \\t]+)?([|>][-+1-9]*)[ \\t]*(#.*)?$",
       "beginCaptures": {
         "2": {
@@ -436,6 +534,106 @@
         {
           "name": "string.unquoted.plain.in.yaml",
           "match": "(?:[^\\s#'\"\\[\\]{},&*!|>%@`\\-?:]|[\\-?:](?=[^\\s,\\]}]))[^,\\[\\]{}#]*?(?=[ \\t]*(?:[,\\]}]|#|$))"
+        }
+      ]
+    },
+    "sql": {
+      "patterns": [
+        {
+          "include": "#jinja"
+        },
+        {
+          "name": "comment.line.double-dash.sql",
+          "match": "--.*$"
+        },
+        {
+          "name": "comment.line.number-sign.sql",
+          "match": "^[ \\t]*#(?![>#\\-]).*$|(?<=[ \\t])#(?=[ \\t]).*$"
+        },
+        {
+          "name": "comment.block.sql",
+          "begin": "/\\*",
+          "end": "\\*/"
+        },
+        {
+          "name": "string.quoted.single.sql",
+          "begin": "'",
+          "end": "'",
+          "patterns": [
+            {
+              "name": "constant.character.escape.sql",
+              "match": "''|\\\\."
+            },
+            {
+              "include": "#jinja-in-string"
+            }
+          ]
+        },
+        {
+          "name": "variable.other.quoted.double.sql",
+          "begin": "\"",
+          "end": "\"",
+          "patterns": [
+            {
+              "name": "constant.character.escape.sql",
+              "match": "\"\""
+            },
+            {
+              "include": "#jinja-in-string"
+            }
+          ]
+        },
+        {
+          "name": "variable.other.quoted.sql",
+          "begin": "`",
+          "end": "`",
+          "patterns": [
+            {
+              "include": "#jinja-in-string"
+            }
+          ]
+        },
+        {
+          "name": "string.quoted.other.dollar.sql",
+          "begin": "\\$(\\w*)\\$",
+          "end": "\\$\\1\\$",
+          "patterns": [
+            {
+              "include": "#jinja-in-string"
+            }
+          ]
+        },
+        {
+          "name": "constant.numeric.sql",
+          "match": "(?i)(?<![\\w.])(?:\\d+(?:\\.\\d*)?|\\.\\d+)(?:e[-+]?\\d+)?(?:bd|[lsydf])?\\b"
+        },
+        {
+          "name": "constant.language.sql",
+          "match": "(?i)\\b(?:true|false|null)\\b"
+        },
+        {
+          "name": "storage.type.sql",
+          "match": "(?i)\\b(?:national\\s+character\\s+large\\s+object|timestamp\\s+with\\s+local\\s+time\\s+zone|timestamp\\s+without\\s+time\\s+zone|national\\s+character\\s+varying|interval\\s+minute\\s+to\\s+second|timestamp\\s+with\\s+time\\s+zone|interval\\s+hour\\s+to\\s+minute|interval\\s+hour\\s+to\\s+second|character\\s+large\\s+object|time\\s+without\\s+time\\s+zone|interval\\s+day\\s+to\\s+second|interval\\s+year\\s+to\\s+month|interval\\s+day\\s+to\\s+minute|national\\s+char\\s+varying|interval\\s+day\\s+to\\s+hour|binary\\s+large\\s+object|time\\s+with\\s+time\\s+zone|mediumint\\s+unsigned|national\\s+character|nchar\\s+large\\s+object|char\\s+large\\s+object|character\\s+varying|smallint\\s+unsigned|double\\s+precision|integer\\s+unsigned|mediumint\\s+signed|tinyint\\s+unsigned|national\\s+varchar|bigint\\s+unsigned|smallint\\s+signed|interval\\s+minute|interval\\s+second|binary\\s+varying|integer\\s+signed|tinyint\\s+signed|long\\s+varbinary|interval\\s+month|bigint\\s+signed|int1\\s+unsigned|national\\s+char|nchar\\s+varying|file\\s+external|interval\\s+hour|interval\\s+year|national\\s+text|char\\s+varying|int\\s+unsigned|file\\s+managed|long\\s+varchar|interval\\s+day|int1\\s+signed|bit\\s+varying|int\\s+signed|char\\s+byte)\\b"
+        },
+        {
+          "name": "support.function.sql",
+          "match": "(?i)\\b(?:assert_rows_modified|at|contains|define|extract|false|graph_table|groups|hash|lookup|no|null|of|proto|treat|true|unnest|authorization|both|check|current_date|current_time|current_timestamp|current_user|external|leading|local|out|overlaps|session_user|trailing|user|analyse|asymmetric|deferrable|do|initially|lambda|pivot_longer|pivot_wider|placing|summarize|symmetric|variadic|accessible|asensitive|before|change|condition|continue|convert|cume_dist|databases|day_hour|day_microsecond|day_minute|day_second|delayed|dense_rank|deterministic|distinctrow|div|dual|each|empty|enclosed|escaped|exit|first_value|force|fulltext|get|high_priority|hour_microsecond|hour_minute|hour_second|infile|inout|insensitive|io_after_gtids|io_before_gtids|iterate|json_table|keys|kill|lag|last_value|lead|leave|linear|lines|load|localtime|localtimestamp|lock|low_priority|match|maxvalue|minute_microsecond|minute_second|mod|modifies|no_write_to_binlog|nth_value|ntile|optimizer_costs|option|optionally|outfile|percent_rank|precision|purge|read|read_write|reads|release|repeat|require|resignal|schemas|second_microsecond|sensitive|separator|signal|spatial|specific|sql|sql_big_result|sql_calc_found_rows|sql_small_result|sqlexception|sqlstate|sqlwarning|ssl|starting|terminated|trigger|undo|unlock|usage|utc_date|utc_time|utc_timestamp|varcharacter|varying|virtual|write|xor|zerofill|collation|current_catalog|current_role|current_schema|freeze|isnull|notnull|similar|system_user|verbose|aes128|aes256|allowoverwrite|az64|backup|blanksasnull|bytedict|bzip2|credentials|current_user_id|deflate|defrag|delta32k|disable|emptyasnull|enable|encode|encrypt|encryption|explicit|globaldict256|globaldict64k|gzip|lun|luns|lzo|lzop|mostly16|mostly32|mostly8|off|offline|oid|old|open|parallel|percent|permissions|readratio|recover|rejectlog|resort|restore|sysdate|tdes|text255|text32k|truncatecolumns|wallet|without|increment|whenever|collations|current_path|break|browse|bulk|checkpoint|close|coalesce|containstable|dbcc|deallocate|deny|disk|distributed|dump|errlvl|exec|fillfactor|freetext|freetexttable|goto|holdlock|identity_insert|identitycol|lineno|national|nocheck|nonclustered|nullif|offsets|opendatasource|openquery|openrowset|openxml|print|proc|public|raiserror|readtext|reconfigure|replication|revert|rowcount|rowguidcol|save|securityaudit|semantickeyphrasetable|semanticsimilaritydetailstable|semanticsimilaritytable|setuser|shutdown|textsize|tran|try_convert|tsequal|updatetext|waitfor|writetext|auto|json_array|json_exists|json_object|json_query|json_serialize|json_value|listagg|normalize|prepare|skip|trim|uescape)\\b(?=\\()"
+        },
+        {
+          "name": "keyword.other.sql",
+          "match": "(?i)\\b(?:select|from|where|group|by|order|having|limit|offset|qualify|join|inner|left|right|full|outer|cross|semi|anti|lateral|natural|on|using|as|and|or|not|in|is|like|ilike|rlike|regexp|between|exists|any|some|all|distinct|case|when|then|else|end|union|intersect|except|minus|with|recursive|create|replace|table|view|temporary|temp|materialized|insert|into|overwrite|values|update|set|delete|merge|matched|drop|alter|add|column|columns|rename|to|partition|partitioned|clustered|cluster|distribute|sort|sorted|asc|desc|nulls|first|last|over|window|rows|range|unbounded|preceding|following|current|row|pivot|unpivot|for|if|cast|try_cast|interval|comment|tblproperties|location|describe|show|grant|revoke|use|database|schema|catalog|filter|within|escape|collate|returns|return|function|language|metrics|truncate|optimize|zorder|vacuum|analyze|compute|statistics|primary|key|foreign|references|constraint|default|generated|always|identity|explain|exclude|unsigned|duplicate|straight_join|apply|final|prewhere|settings|global|engine|ttl|stored|options|returning|sample|tablesample|asof|match_recognize|connect|start|transient|secure|clone|copy|stage|procedure|declare|begin|commit|rollback|transaction|call|execute|immediate|while|loop|elseif|top|ignore|respect|grouping|sets|cube|rollup|fetch|next|only|ties|unique|index|sequence|cascade|restrict|refresh|concurrently|unlogged|volatile|immutable|stable|assert_rows_modified|at|contains|define|extract|false|graph_table|groups|hash|lookup|no|null|of|proto|treat|true|unnest|authorization|both|check|current_date|current_time|current_timestamp|current_user|external|leading|local|out|overlaps|session_user|trailing|user|analyse|asymmetric|deferrable|do|initially|lambda|pivot_longer|pivot_wider|placing|summarize|symmetric|variadic|accessible|asensitive|before|change|condition|continue|convert|cume_dist|databases|day_hour|day_microsecond|day_minute|day_second|delayed|dense_rank|deterministic|distinctrow|div|dual|each|empty|enclosed|escaped|exit|first_value|force|fulltext|get|high_priority|hour_microsecond|hour_minute|hour_second|infile|inout|insensitive|io_after_gtids|io_before_gtids|iterate|json_table|keys|kill|lag|last_value|lead|leave|linear|lines|load|localtime|localtimestamp|lock|low_priority|match|maxvalue|minute_microsecond|minute_second|mod|modifies|no_write_to_binlog|nth_value|ntile|optimizer_costs|option|optionally|outfile|percent_rank|precision|purge|read|read_write|reads|release|repeat|require|resignal|schemas|second_microsecond|sensitive|separator|signal|spatial|specific|sql|sql_big_result|sql_calc_found_rows|sql_small_result|sqlexception|sqlstate|sqlwarning|ssl|starting|terminated|trigger|undo|unlock|usage|utc_date|utc_time|utc_timestamp|varcharacter|varying|virtual|write|xor|zerofill|collation|current_catalog|current_role|current_schema|freeze|isnull|notnull|similar|system_user|verbose|aes128|aes256|allowoverwrite|az64|backup|blanksasnull|bytedict|bzip2|credentials|current_user_id|deflate|defrag|delta32k|disable|emptyasnull|enable|encode|encrypt|encryption|explicit|globaldict256|globaldict64k|gzip|lun|luns|lzo|lzop|mostly16|mostly32|mostly8|off|offline|oid|old|open|parallel|percent|permissions|readratio|recover|rejectlog|resort|restore|sysdate|tdes|text255|text32k|truncatecolumns|wallet|without|increment|whenever|collations|current_path|break|browse|bulk|checkpoint|close|coalesce|containstable|dbcc|deallocate|deny|disk|distributed|dump|errlvl|exec|fillfactor|freetext|freetexttable|goto|holdlock|identity_insert|identitycol|lineno|national|nocheck|nonclustered|nullif|offsets|opendatasource|openquery|openrowset|openxml|print|proc|public|raiserror|readtext|reconfigure|replication|revert|rowcount|rowguidcol|save|securityaudit|semantickeyphrasetable|semanticsimilaritydetailstable|semanticsimilaritytable|setuser|shutdown|textsize|tran|try_convert|tsequal|updatetext|waitfor|writetext|auto|json_array|json_exists|json_object|json_query|json_serialize|json_value|listagg|normalize|prepare|skip|trim|uescape)\\b"
+        },
+        {
+          "name": "storage.type.sql",
+          "match": "(?i)\\b(?:bigint|binary|boolean|date|decimal|dec|double|float|int|integer|smallint|string|timestamp|timestamp_ltz|timestamp_ntz|tinyint|varchar|char|array|map|struct|variant|void|long|short|byte|real|numeric|text|number|int64|float64|bignumeric|bool|bytes|geography|geometry|json|jsonb|object|uuid|timestamptz|timestamp_tz|datetime|time|timetz|serial|bigserial|money|super|varbinary|nvarchar|nchar|float4|float8|int2|int4|int8|hugeint|blob|datetime2|datetimeoffset|smalldatetime|uniqueidentifier|bit|ntext|mediumint|tinytext|mediumtext|longtext|enum|uint8|uint16|uint32|uint64|uint128|uint256|int16|int32|int128|int256|float32|datetime64|date32|decimal32|decimal64|decimal128|fixedstring|nullable|lowcardinality|ipv4|ipv6|bigdecimal|byteint|graph_element|graph_path|measure|aggregatefunction|bfloat16|decimal256|dynamic|enum16|enum8|expression|int1|intervalday|linestring|longblob|mediumblob|multilinestring|multipoint|multipolygon|nested|nothing|point|polygon|qbit|ring|signed|simpleaggregatefunction|single|time64|tinyblob|tuple|decfloat|file|bignum|bitstring|bpchar|bytea|list|logical|ubigint|uhugeint|uinteger|usmallint|utinyint|character|fixed|geometrycollection|int3|middleint|box|cidr|circle|inet|lseg|macaddr|macaddr8|path|pg_lsn|pg_snapshot|serial2|serial4|serial8|smallserial|tsquery|tsvector|txid_snapshot|varbit|xml|hllsketch|varbyte|ipaddress|nvarchar2|timestampltz|timestampntz|unknown|varchar2|vector|cursor|hierarchyid|image|rowversion|smallmoney|sql_variant|hyperloglog|p4hyperloglog|qdigest|setdigest|tdigest)\\b"
+        },
+        {
+          "name": "support.function.sql",
+          "match": "\\b[A-Za-z_]\\w*(?=\\()"
+        },
+        {
+          "name": "keyword.operator.sql",
+          "match": "<=>|==|!=|<>|>=|<=|\\|\\||::|->|[-+*/%<>=&|^~!#]"
         }
       ]
     }

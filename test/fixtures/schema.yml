@@ -29,3 +29,31 @@ models:
           - not_null:
               config:
                 where: "{% if flags.FULL_REFRESH %}1=1{% else %}event_date >= current_date() - 30{% endif %}"
+
+unit_tests:
+  - name: test_daily_sums
+    description: >
+      Sign rules (is_reversal, -30) and the sum; select is prose here.
+    model: fct_daily
+    given:
+      - input: ref('stg_orders')
+        format: sql
+        rows: |
+          select cast('2025-01-15' as date) as order_date, 100 as amount
+          -- refund
+
+          union all
+          select cast('2025-01-15' as date), {{ var('refund') }}
+      - input: ref('stg_customers')
+        format: csv
+        rows: |
+          id,name
+          1,select
+    expect:
+      format: sql
+      rows: |
+        with t as (select 1 as amount)
+        select amount from t
+    overrides:
+      vars:
+        refund: -30
