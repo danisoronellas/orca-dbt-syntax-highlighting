@@ -180,6 +180,23 @@ test('dbt YAML: keys, scalars, Jinja, block scalars, comments', async () => {
   is(l, 'event_date >=', /string\.quoted\.double\.yaml$/)
 })
 
+test('dbt YAML: unit test rows are SQL when they start with select or with', async () => {
+  const l = await tokenizeFixture('source.yaml.dbt', 'schema.yml')
+  is(l, 'select is prose', /string\.unquoted\.block\.yaml/)
+  isNot(l, 'select is prose', /keyword/)
+  is(l, 'select cast', /meta\.embedded\.sql.*keyword\.other\.sql/)
+  is(l, "'2025-01-15'", /string\.quoted\.single\.sql/)
+  is(l, '-- refund', /comment\.line\.double-dash\.sql/)
+  is(l, 'union', /keyword\.other\.sql/) // the SQL body continues after a blank line
+  is(l, "var('refund')", /support\.variable\.dbt/)
+  is(l, '1,select', /string\.unquoted\.block\.yaml/) // a csv body stays a block string
+  isNot(l, '1,»select', /keyword/)
+  is(l, 'expect', /entity\.name\.tag\.yaml/) // the rows body ended at the less indented key
+  is(l, 'with t', /meta\.embedded\.sql.*keyword\.other\.sql/)
+  is(l, 'overrides', /entity\.name\.tag\.yaml/)
+  is(l, '-30', /constant\.numeric\.yaml/, 1) // the vars value, not the description
+})
+
 // SQL is case-insensitive; Jinja and dbt names are not (`Ref` is not dbt's `ref`).
 test('SQL case: UPPER, lower and Mixed case color the same', async () => {
   const l = await tokenizeFixture('source.sql.dbt', 'case.sql')
